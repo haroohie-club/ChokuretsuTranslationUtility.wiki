@@ -1,0 +1,1 @@
+This is dedicated to discussing how we reverse-engineered Suzumiya Haruhi no Chokuretsu.
