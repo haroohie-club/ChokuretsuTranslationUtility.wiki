@@ -1,4 +1,3 @@
-# Reverse Engineering Documentation
 Suzumiya Haruhi no Chokuretsu was developed by Shade and published by SEGA. Thus, it uses common Shade formats as well as some proprietary Sega formats.
 
 ## ROM Structure
