@@ -150,7 +150,7 @@ The structure of these files is as follows:
 * **Layout Entries Section** &ndash; Starting at 0x08 and continuing through the end of the file, layout entries are 0x1C-byte long structs that contain
     data about a particular quad to be drawn. Their structure is a series of shorts as follows:
     - **0x00-0x01** &ndash; Unknown short #1.
-    - **0x02-0x03** &ndash; Relative SHTX index. This is the index (counting forward and only counting SHTX files) of the texture the quad is pulled from.
+    - **0x02-0x03** &ndash; SHTX index. This is the index of the SHTX file loaded in memory to pull the quad from; frequently this can be determined by counting forward in the archive and only counting SHTX files.
     - **0x04-0x05** &ndash; Unknown short #2.
     - **0x06-0x07** &ndash; Screen X position; the X position that the quad will be drawn to on the screen.
     - **0x08-0x09** &ndash; Screen Y position; the Y position that the quad will be drawn to on the screen.
