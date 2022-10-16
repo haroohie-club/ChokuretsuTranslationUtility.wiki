@@ -22,8 +22,7 @@ The Chokuretsu ROM contains the following files:
     - #0x219 &ndash; Seems to contain a list of file names for the other EVT files. The mapping between these and the indices is unknown at this time.
     - #0x244 &ndash; The companion selection text file. Does not have the typical file format of an event file (initialized manually using end pointers only).
     - #0x245 &ndash; The Topics file. Contains the names of all topics and mappings to the event files that selecting that topic during the Puzzle Phase triggers.
-    font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file. There is also one file at -x
-* `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50, which is the
+* `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50, which is the font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file.
 * `scn.bin` &ndash; The contents of this file archive are unknown and have not been reverse engineered.
 * `snd.bin` &ndash; A standard SDAT file containing the sound effects used in the game.
 
