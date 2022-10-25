@@ -13,16 +13,16 @@ The Chokuretsu ROM contains the following files:
     - If you have both tools downloaded, you can point the HaruhiChokuretsuCLI at the directory to have it convert all of the files at once.
 * `dat.bin` &ndash; Data file container. Files of note include:
     - String Files: #0x001, #0x005, #0x06F, #0x075, #0x077, #0x09E. #0x075 is of particular note, as it contains the bulk of the UI text.
-    - #0x070 &ndash; Contains references to the Sparkle (SPKL) files in grp.bin. The function of the Sparkle files is unknown at this time.
-    - #0x071 &ndash; The font map file (seems to contain a mapping between Shift-JIS text and the font graphics file).
-    - #0x076 &ndash; The dialogue settings file; contains structs determining how each character in the game speaks.
-    - #0x09A &ndash; The first file loaded into the game. Contains file mappings for the BGM and voice files. Function unknown at this time.
-    - #0x09B &ndash; This file contains references to several graphics files used throughout the game.
+    - #0x070 (FACEMOVES) &ndash; Contains references to the Sparkle (SPKL) files in grp.bin. The function of the Sparkle files is unknown at this time.
+    - #0x071 (FONTS) &ndash; The font map file (seems to contain a mapping between Shift-JIS text and the font graphics file).
+    - #0x076 (MESSINFOS) &ndash; The dialogue settings file; contains structs determining how each character in the game speaks.
+    - #0x09A (SND_DSS) &ndash; The first file loaded into the game. Contains file mappings for the BGM and voice files. Function unknown at this time.
+    - #0x09B (SYSTEXS) &ndash; This file contains references to several graphics files used throughout the game.
 * `evt.bin` &ndash; Event file container. Most of these are standard event files containing scene dialogue. A couple of special files include:
-    - #0x219 &ndash; Seems to contain a list of file names for the other EVT files. The mapping between these and the indices is unknown at this time.
-    - #0x244 &ndash; The companion selection text file. Does not have the typical file format of an event file (initialized manually using end pointers only).
-    - #0x245 &ndash; The Topics file. Contains the names of all topics and mappings to the event files that selecting that topic during the Puzzle Phase triggers.
-* `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50, which is the font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file.
+    - #0x219 (EVTTBLS) &ndash; Contains a list of other EVT file names.
+    - #0x244 (SCENARIOS) &ndash; The companion selection text file. Does not have the typical file format of an event file (initialized manually using end pointers only).
+    - #0x245 (TOPICS) &ndash; The Topics file. Contains the names of all topics and mappings to the event files that selecting that topic during the Puzzle Phase triggers.
+* `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50 (ZENFONTBNF), which is the font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file.
 * `scn.bin` &ndash; The contents of this file archive are unknown and have not been reverse engineered.
 * `snd.bin` &ndash; A standard SDAT file containing the sound effects used in the game.
 
@@ -36,7 +36,9 @@ The Shade archive files are arcane and honestly very ugly; however, they are fai
 * **0x08-0x0B** &ndash; The "magic integer least-significant bits multiplier" (MLSB), used in the calculation of the "magic integer."
 * **0x0C-0x0F** &ndash; The "magic integer most-significant bits shift" (S), used in the calculation of the "magic integer."
 * **0x10-0x13** &ndash; The "magic integer least-significant bits bitwise-and" (A), used in the calculation of the "magic integer."
-* **Magic Integer Section** &ndash; Starting at 0x1C and ending at (0x1C + 4 * NumItems - 1), this section comprises the "magic integers" which contain
+* **0x14-0x17** &ndash; This value acts as an integrity check for the archive; it should always be 0xADEC1493 or 0xADEC1494.
+* **0x1C-0x1F** &ndash; The length of the filename section.
+* **Magic Integer Section** &ndash; Starting at 0x20 and ending at (0x20 + 4 * NumItems), this section comprises the "magic integers" which contain
     the offsets and compressed lengths of the files in the archive. The offset is calculated from this number by the following formula:
     ```csharp
         Offset = (MagicInteger >> S) * MMSB;
@@ -49,15 +51,15 @@ The Shade archive files are arcane and honestly very ugly; however, they are fai
     in the `GetFileLength()` method in [`ArchiveFile.cs`](https://github.com/haroohie-club/ChokuretsuTranslationUtility/blob/main/HaruhiChokuretsuLib/Archive/ArchiveFile.cs).
 
     Encoded file lengths and offsets are all multiples of 0x800.
-* **Secondary Integer Section** &ndash; Starting at (0x1C + 4 * NumItems) and ending at (0x1C + 8 * NumItems - 1), this section's function remains unknown.
-* **Final Header Section** &ndash; Starting at (0x1C + 8 * NumItems), this section is not understood at all. It does not seem to be used in-game.
+* **Secondary Integer Section** &ndash; Starting at (0x20 + 4 * NumItems) and ending at (0x20 + 8 * NumItems)), this section's function remains unknown. It does not seem to be used in-game.
+* **Filenames Section** &ndash; Starting at (0x20 + 8 * NumItems), this section is not used in-game, only by Shade tooling. It contains the filenames of all the files with a simple cipher.
 * **Files** &ndash; The files in the archives are compressed using a custom run-length encoding algorithm (referred to as Shade compression). 
 
 ## Notable Data Files
 The files in `dat.bin` largely each have their own class or struct that they serialize and thus are difficult to generalize. However, some of these files
 have been reverse-engineered, so their structures will be noted in this section.
 
-### DAT #0x076:
+### DAT #0x076 (MESSINFOS):
 This is the dialogue settings file and contains a standard header followed by (at **0x14**) a list of structs (the number of which is stored in **0x10-0x13**) containing
 information on each character's dialogue settings. The 8-byte structs are structured as follows:
 * **0x00-0x01** &ndash; short containing the index of the speaker whose settings are being defined. This maps exactly to the index used in the Dialogue Section of event files
@@ -65,7 +67,7 @@ information on each character's dialogue settings. The 8-byte structs are struct
 * **0x02-0x03** &ndash; short containing the index of the sound font used by this character (for unvoiced lines).
 * **0x04-0x07** &ndash; integer containing the text timer/inverse text speed for the character. The higher this number is, the slower they speak.
 
-### DAT #0x09B:
+### DAT #0x09B (SYSTEXS):
 This file contains references to several graphics files used throughout the game. The file is structured as follows:
 * **0x04-0x07**: Integer file length
 * **0x0C-0x0F**: Pointer to start of structs section
@@ -77,7 +79,7 @@ This file contains references to several graphics files used throughout the game
     in-game code. As an example, overlay_0001 loops over the pointers from 0x2A64 to 0x2A69 to display the logo splash screens on startup (we actually modified this code and
     #0x09B in order to insert our own splash screens).
 
-### EVT #0x245:
+### EVT #0x245 (TOPICS):
 This is the Topics file, which is actually in `evt.bin` (not `dat.bin`) but is considered a data file nonetheless.
 The Topics file contains an 0x18 byte header followed by an array of 0x24 byte topic structs and then by the end pointers. The topic structs are structured as follows:
 - **0x00-0x01**: A short (16-bit integer) index that is the magical "topic ID" of this topic.
