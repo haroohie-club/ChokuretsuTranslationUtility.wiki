@@ -12,7 +12,7 @@ The Chokuretsu ROM contains the following files:
     - Various `.bin` voice files &ndash; All stored in Sega's ADX and AHX formats (used as far back as the Dreamcast). The tools to decode them are [adx2wav](https://github.com/K0lb3/adx2wav) and [ahx2wav](https://github.com/LemonHaze420/ahx2wav).
     - If you have both tools downloaded, you can point the HaruhiChokuretsuCLI at the directory to have it convert all of the files at once.
 * `dat.bin` &ndash; Data file container. Files of note include:
-    - String Files: #0x001, #0x005, #0x06F, #0x075, #0x077, #0x09E. #0x075 is of particular note, as it contains the bulk of the UI text.
+    - String Files: #0x001 (AKID0S), #0x005 (BUNN0S), #0x06F (EXTRAS), #0x075 (MESSS), #0x077 (ONGD0S), #0x09E (XTRD0S). #0x075 (MESSS) is of particular note, as it contains the bulk of the UI text.
     - #0x070 (FACEMOVES) &ndash; Contains references to the Sparkle (SPKL) files in grp.bin. The function of the Sparkle files is unknown at this time.
     - #0x071 (FONTS) &ndash; The font map file (seems to contain a mapping between Shift-JIS text and the font graphics file).
     - #0x076 (MESSINFOS) &ndash; The dialogue settings file; contains structs determining how each character in the game speaks.
