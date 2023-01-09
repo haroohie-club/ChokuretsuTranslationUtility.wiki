@@ -118,7 +118,14 @@ Plays or stops background music.
 ## (0x0C)
 ## (0x0D)
 ## (0x0E)
-## (0x0F)
+## `TOGGLE_DIALOGUE` (0x0F)
+**Subroutine address**: 0x2053554
+
+**Parameters**:
+* `show`: If 1, shows the dialogue box; if 0, hides the dialogue box.
+
+Shows/hides the dialogue box. Note that plenty of other commands already do one of these (e.g., `DIALOGUE` automatically shows the dialogue box).
+
 ## (0x10)
 ## `SCREEN_SHAKE` (0x11)
 **Subroutine address**: 0x2053758
@@ -142,7 +149,13 @@ Shakes the bottom screen.
 Waits a particular number of frames.
 
 ## (0x16)
-## (0x17)
+## `NOOP1` (0x17)
+**Subroutine address**: 0x2053A68
+
+**Parameters**: None.
+
+Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This command always follows `TRANS_OUT`.
+
 ## (0x18)
 ## `HARUHI_METER` (0x19)
 **Subroutine address**: 0x2053BC0
@@ -155,7 +168,23 @@ Waits a particular number of frames.
 Modifies the value of the Haruhi Meter. Use only one of the parameters. The middle of the meter is set at 9.
 
 ## (0x1A)
-## (0x1B)
+## `BG_PALEFFECT` (0x1B)
+**Subroutine address**: 0x2053F7C
+
+**Parameters**:
+* `paletteMode`: An index that defines how to change the palette; valid values are 216-220
+* `transitionTime`: The time in frames that the BG's palette will take to switch to transition to the effect palette
+* `unknownBool`: This clearly does things when looking at the assembly/decomp, but I don't know what it's doing precisely
+
+### Palette Modes
+| `paletteMode` | Effect |
+|---------------|--------|
+| 216 | Default colors |
+| 217 | Inverted colors |
+| 218 | Grayscale |
+| 219 | Sepia |
+| 220 | Dimmed |
+
 ## `BG_FADE` (0x1C)
 **Subroutine address**: 0x20541E0
 
@@ -166,8 +195,44 @@ Modifies the value of the Haruhi Meter. Use only one of the parameters. The midd
 
 Similar to `BG_DISP` but fades in the background rather than just displaying it.
 
-## (0x1D)
-## (0x1E)
+## `TRANS_OUT` (0x1D)
+**Subroutine address**: 0x2054714
+
+**Parameters**:
+* `index`: The index of the particular transition to use
+
+Plays a transition to black. Seems to be followed by `NOOP1`.
+
+### Transitions
+| `index` | Transition |
+| 0x00 | Wipe right |
+| 0x01 | Wipe down |
+| 0x02 | Wipe diagonal right/down |
+| 0x03 | Blinds |
+| 0x04 | Blinds |
+| 0x05 | Wipe left |
+| 0x06 | Wipe up |
+| 0x07 | Wipe diagonal left/up |
+
+## `TRANS_IN` (0x1E)
+**Subroutine address**: 0x20547AC
+
+**Paremters**:
+* `index`: The index of the particular transition to use.
+
+Plays a transition from black into the scene.
+
+### Transitions
+| `index` | Transition |
+| 0x00 | Wipe right |
+| 0x01 | Wipe down |
+| 0x02 | Wipe diagonal right |
+| 0x03 | Blinds |
+| 0x04 | Blinds |
+| 0x05 | Wipe left |
+| 0x06 | Wipe up |
+| 0x07 | Wipe diagonal left/up |
+
 ## `SET_PLACE` (0x1F)
 **Subroutine address**: 0x2054860
 
@@ -178,7 +243,7 @@ Similar to `BG_DISP` but fades in the background rather than just displaying it.
 Modifies the displayed "place name."
 
 ## (0x20)
-## `UNKNOWN21` (0x21)
+## `SET_READ_FLAG` (0x21)
 **Subroutine address**: 0x2054A3C
 
 **Parameters**: None
@@ -200,7 +265,7 @@ Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580
 
 ## (0x29)
 ## (0x2A)
-## `CHIBI` (0x2B)
+## `CHIBI_ENTEREXIT` (0x2B)
 **Subroutine address**: 0x2054D7C
 
 **Parameters**:
@@ -229,12 +294,12 @@ Specifies a chibi figure to enter or exit the top screen.
 
 Sets the upper screen to be an episode title texture.
 
-## `NOOP` (0x38)
+## `NOOP2` (0x38)
 **Subroutine address**: 0x20556E8
 
 **Parameters**: None
 
-Does nothing. (Named NOOP to avoid conflict with ARM assembly `NOP`.)
+Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.)
 
 ## (0x39)
 ## (0x3A)
