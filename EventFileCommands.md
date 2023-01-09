@@ -1,0 +1,258 @@
+Event files contain a series of scripts that determine the flow of the scene. These script blocks have 0x24-byte compiled commands. This section attempts to document what those commands do. Please note that the names are of my own invention and do not correspond to the actual names in code; they are mnemonics to help denote what the commands do.
+
+Parameters are all passed as an array of 14 shorts.
+
+## (0x00)
+## `DIALOGUE` (0x01)
+**Subroutine address**: 0x205229C
+
+**Parameters**:
+* `dialogueIndex`: Dialogue line index
+* `spriteIndex`: Index of the character sprite to display (defined in `CHRDATA.S` [dat 0x008])
+* `spriteEntranceTransition`: Transition that makes the sprite enter
+* `spriteExitOrInternalTransition`: Transition that makes the sprite exit
+* `spriteShake`: Applies a shaking effect to the sprite 
+* `voiceIndex`: Voiced line index
+* `unknown0C`:
+* `unknown0E`:
+
+### Entrance Transitions
+| `spriteEntranceTransition` | Transition |
+|----------------------------|------------|
+| 0x00 | No transition (sprite will be invisible if not already entered; otherwise acts as a hard cut) |
+| 0x01 | Slide left to center |
+| 0x02 | Slide right to center |
+| 0x03 | Slide left to right |
+| 0x04 | Slide right to left |
+| 0x05 | Slide left to right (slow) |
+| 0x06 | Slide right to left (slow) |
+| 0x07 | Fade to center |
+| 0x08 | Slide left to right (fast) |
+| 0x09 | Slide right to left (fast) |
+| 0x0A | Peek right to left |
+| 0x0B | Fade in left |
+
+### Exit & Internal Transitions
+| `spriteExitOrInternalTransition` | Type | Transition |
+|----------------------------------|------|------------|
+| 0x00 | N/A | Sprite does not exit |
+| 0x01 | Exit | Slide from center to right fade out |
+| 0x02 | Exit | Slide from center to left fade out |
+| 0x03 | Internal | Slide center to right and stay |
+| 0x04 | Internal | Slide center to left and stay |
+| 0x05 | Exit | Slide left to right fade out |
+| 0x06 | Exit | Slide left to left fade out |
+| 0x07 | Exit | Fade out from center |
+| 0x08 | Exit | Fade out left |
+| 0x09 | Internal | Slide left to right and stay |
+| 0x0A | Internal | Slide right to left and stay |
+
+### Sprite Shaking Effects
+| `spriteShake` | Effect |
+|----------------|--------|
+| 0x00 | No shake |
+| 0x01 | Shake center |
+| 0x02 | Bounce horizontal center |
+| 0x03 | Bounce horizontal center with small shakes |
+| 0x04 | Shake right |
+| 0x05 | Shake left |
+
+## `KBG_DISP` (0x02)
+**Subroutine address**: 0x2052CA8
+
+**Parameters**:
+* `kbgIndex`: The index of the k-background as defined in `BGTBL.S` (dat.bin #003)
+
+Loads a "KBG" into memory. It it unknown what these files do once loaded.
+
+## (0x03)
+## `BG_DISP` (0x04)
+**Subroutine address**: 0x205602C
+
+**Parameters**:
+* `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
+
+Displays a background image on the lower screen.
+
+## `SCREEN_FADE` (0x05)
+**Subroutine address**: 0x2052E5C
+
+**Parameters**:
+* `timeToFade`: the length of the fade in frames
+* `unused`
+* `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
+* `fadeColor`: 1 is black, 2 is white, 0 disables fade
+
+## (0x06)
+## (0x07)
+## `SND_PLAY` (0x08)
+**Subroutine address**: 0x20531E0
+
+**Parameters**: 
+* `soundIndex`: The index of the sound to be played from `snd.bin`
+* `mode`: Either 6 or 7 &ndash; 6 = sound start, 7 = sound stop
+* `volume`: The volume of the sound
+* `crossfadeDupe`: Duplicate of `crossfadeTime` below (only used once in the game)
+* `crossfadeTime`: Time in frames that the sound will crossfade; ony can be used when changing the volume of the same sound
+
+Plays a sound from the SDAT `snd.bin`.
+
+## `REMOVED` (0x09)
+**Subroutine address**: 0x00
+
+Removed in final version of game (not referenced in any scripts.)
+
+## (0x0A)
+## `BGM_PLAY` (0x0B)
+**Subroutine address**: 0x20532B0
+
+**Parameters**:
+* `bgmIndex`: The index of the background music to be played as defined in `DS_SND.S` (dat 0x9A)
+* `mode`: 2 = BGM start, 4 = BGM stop
+* `volume`: The volume of the BGM
+* `fadeInTime`: Time in frames that the BGM will fade in (only used in modes 2 and 5)
+* `fadeOutTime`: Time in frames that the BGM will fade out (only used in modes 3 and 4)
+
+Plays or stops background music.
+
+## (0x0C)
+## (0x0D)
+## (0x0E)
+## (0x0F)
+## (0x10)
+## `SCREEN_SHAKE` (0x11)
+**Subroutine address**: 0x2053758
+
+**Parameters**:
+* `duration`: Effect duration in frames
+* `horizontalIntensity`: Intensity of the shake in the horizontal direction
+* `verticalIntensity`: Intensity of the shake in the vertical direction
+
+Shakes the bottom screen.
+
+## (0x12)
+## (0x13)
+## (0x14)
+## `WAIT` (0x15)
+**Subroutine address**: 0x20539D0
+
+**Parameters**:
+* `frames`: The number of frames to wait
+
+Waits a particular number of frames.
+
+## (0x16)
+## (0x17)
+## (0x18)
+## `HARUHI_METER` (0x19)
+**Subroutine address**: 0x2053BC0
+
+**Parameters**:
+* `addValue`: The value to add to the Haruhi Meter (moves the meter toward "Distracted")
+* `subtractValue`: The value to subtract from the Haruhi Meter (moves the meter toward "Focused")
+* `setValue`: The value to set the Haruhi Meter at
+
+Modifies the value of the Haruhi Meter. Use only one of the parameters. The middle of the meter is set at 9.
+
+## (0x1A)
+## (0x1B)
+## `BG_FADE` (0x1C)
+**Subroutine address**: 0x20541E0
+
+**Parameters**:
+* `bgIndex`: The index of the background to display; defined in `BGTBL.S` (dat 0x003)
+* `bgIndexSuper`: The index of a background to display and leave superimposed; specify instead of `bgIndex`
+* `fadeTime`: The time to fade in in frames
+
+Similar to `BG_DISP` but fades in the background rather than just displaying it.
+
+## (0x1D)
+## (0x1E)
+## `SET_PLACE` (0x1F)
+**Subroutine address**: 0x2054860
+
+**Parameters**:
+* `display`: 0 hides the location, 1 displays it
+* `placeIndex`: Place name graphic as an index into `PLACE.S` (dat 0x07A)
+
+Modifies the displayed "place name."
+
+## (0x20)
+## `UNKNOWN21` (0x21)
+**Subroutine address**: 0x2054A3C
+
+**Parameters**: None
+
+Sets the read flag for a particular script section, indicating that if this section is encountered again it can be interacted with differently.
+
+## (0x22)
+## (0x23)
+## (0x24)
+## (0x25)
+## (0x26)
+## (0x27)
+## `NEXT_SCENE` (0x28)
+**Subroutine address**: 0x2054C78
+
+**Parameters**: None
+
+Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580).
+
+## (0x29)
+## (0x2A)
+## `CHIBI` (0x2B)
+**Subroutine address**: 0x2054D7C
+
+**Parameters**:
+* `chibiIndex`: Specifies the chibi to add (1 = Kyon, 2 = Haruhi, 3 = Mikuru, 4 = Nagato, 5 = Koizumi)
+* `mode`: Specifies whether the chibi should enter or leave (0 = enter, 1 = leave)
+* `delay`: Specifies the number of frames after which the chibi should enter or exit
+
+Specifies a chibi figure to enter or exit the top screen.
+
+## (0x2C)
+## (0x2D)
+## (0x2E)
+## (0x2F)
+## (0x30)
+## (0x31)
+## (0x32)
+## (0x33)
+## (0x34)
+## (0x35)
+## (0x36)
+## `EPHEADER` (0x37)
+**Subroutine address**: 0x20555DC
+
+**Parameters**:
+* `headerIndex`: The index of the title texture to use; corresponds to entry 0xD1 + `headerIndex` in `SYSTEX.S` (dat 0x9B), i.e. 1 = Episode 1, 2 = Episode 2, 3 = Episode 3, 4 = Episode 4, 5 = Episode 5, 6 = Epilogue (if you want to be really clever, -1 is the main menu title)
+
+Sets the upper screen to be an episode title texture.
+
+## `NOOP` (0x38)
+**Subroutine address**: 0x20556E8
+
+**Parameters**: None
+
+Does nothing. (Named NOOP to avoid conflict with ARM assembly `NOP`.)
+
+## (0x39)
+## (0x3A)
+## (0x3B)
+## `OP_MODE` (0x3C)
+**Subroutine address**: 0x2055D84
+
+**Parameters**: None
+
+Suppresses the top screen UI, disables dialogue skipping, and marks the center of the screen as the position the Kyon chibi walks to, and sends the Kyon chibi out. Used only in the opening text crawl.
+
+## `WAIT_CANCEL` (0x3D)
+**Subroutine address**: 0x2055E78
+
+**Parameters**:
+* `frames`: The number of frames to wait.
+
+A command nearly identical to `WAIT`, but allows for the wait to be canceled with a button press or screen tap.
+
+## (0x3E)
+## (0x3F)
