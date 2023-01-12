@@ -136,6 +136,8 @@ Plays or stops background music.
 * `flag`: The flag to set or clear
 * `set`: 1 = set, 0 = clear
 
+Sets or clears a flag. Note that the value of the flag is for some reason one greater than its actual name (e.g. "F70" is accessed by `FLAG 71`).
+
 ## (0x0E)
 ## `TOGGLE_DIALOGUE` (0x0F)
 **Subroutine address**: 0x2053554
@@ -196,7 +198,16 @@ Waits a particular number of frames.
 
 Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This command always follows `TRANS_OUT`.
 
-## (0x18)
+## `VGOTO` (0x18)
+**Subroutine address**: 0x2053A70
+
+**Parameters**:
+* `conditionalIndex`: The index of the conditional to check from the conditionals section
+* `unused`
+* `gotoLocation`: The ID of the script block to jump to
+
+Goes to a specified script block if a specified conditional is true.
+
 ## `HARUHI_METER` (0x19)
 **Subroutine address**: 0x2053BC0
 
@@ -288,21 +299,53 @@ Modifies the displayed "place name."
 
 **Parameters**: None
 
-Sets the read flag for a particular script section, indicating that if this section is encountered again it can be interacted with differently.
+Sets the read flag for a particular script section, indicating that this section can be skipped.
 
 ## (0x22)
 ## (0x23)
-## (0x24)
-## (0x25)
-## (0x26)
-## `UNKNOWN27` (0x27)
-**Subroutine address**: 0x2054C44
+## `LOAD_ISOMAP` (0x24)
+**Subroutine address**: 0x2054B14
+
+**Parameters**:
+* `mapFileIndex`: The index of the map in dat.bin
+
+Loads an isometric map for usage by `ISO_START`.
+
+## `INVEST_START` (0x25)
+**Subroutine address**: 0x2054B6C
 
 **Parameters**:
 * `unknown00`
+* `unknown01`
 * `unknown02`
+* `unknown03`
+* `endScriptBlock`: The script block that contains the `INVEST_END` command.
 
-This command checks for the presence of `unknown00` in an array and, if it finds it, sets a memory value to `unknown02` for a set amount of time (~6 seconds). The effect of that operation is unknown.
+Starts investigation mode.
+
+## `INVEST_END` (0x26)
+**Subroutine address**: 0x2054BE0
+
+**Parameters**: None
+
+Ends investigation mode and returns to the main visual novel format of the game.
+
+## `CHIBI_EMOTE` (0x27)
+**Subroutine address**: 0x2054C44
+
+**Parameters**:
+* `chibiIndex`: The index of the chibi to emote
+* `emoteIndex`: The index of the emote that should be shown
+
+This command displays an emote in a speech bubble above a chibi figure on the top screen.
+
+| `emoteIndex` | Emote |
+|--------------|-------|
+| 0x01 | Exclamation point (!) |
+| 0x02 | Light bulb |
+| 0x03 | Anger mark |
+| 0x04 | Music note |
+| 0x05 | Sweat drop |
 
 ## `NEXT_SCENE` (0x28)
 **Subroutine address**: 0x2054C78
@@ -332,7 +375,14 @@ Modifies one of six global variables. These variables persist across scenes.
 Specifies a chibi figure to enter or exit the top screen.
 
 ## (0x2C)
-## (0x2D)
+## `GLOBAL2D` (0x2D)
+**Subroutine address**: 0x2054FA8
+
+**Parameters**:
+* `value`: The value to set variable `global2D` to
+
+Sets a global variable to a specified value. Only used in one place so it's difficult to determine what it affects.
+
 ## (0x2E)
 ## (0x2F)
 ## (0x30)
