@@ -13,8 +13,10 @@ Parameters are all passed as an array of 14 shorts.
 * `spriteExitOrInternalTransition`: Transition that makes the sprite exit
 * `spriteShake`: Applies a shaking effect to the sprite 
 * `voiceIndex`: Voiced line index
-* `unknown0C`:
-* `unknown0E`:
+* `textVoiceFont`: The voice font to be applied when no voiced line is used, defined as an index into `MESSINFO.S` (dat 0x076)
+* `textSpeed`: The speed at which the text is rendered
+
+Displays a line of dialogue and/or manipulates character sprites.
 
 ### Entrance Transitions
 | `spriteEntranceTransition` | Transition |
@@ -74,16 +76,27 @@ Loads a "KBG" into memory. It it unknown what these files do once loaded.
 
 Displays a background image on the lower screen.
 
-## `SCREEN_FADE` (0x05)
+## `SCREEN_FADEIN` (0x05)
 **Subroutine address**: 0x2052E5C
 
 **Parameters**:
-* `timeToFade`: the length of the fade in frames
+* `timeToFade`: The length of the fade in frames
 * `unused`
 * `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
-* `fadeColor`: 1 is black, 2 is white, 0 disables fade
+* `fadeColor`: 1 is black, 2 is white, 0 is the color set by a previous `SCREEN_FADEOUT`.
+  0 must be used if there was a `SCREEN_FADEOUT` used previously. 1 and 2 must be used if no previous `SCREEN_FADEOUT` was called. Color is only applied to bottom screen fade, top screen is always black.
 
-## (0x06)
+## `SCREEN_FADEOUT` (0x06)
+**Subroutine address**: 0x2052F9C
+
+**Parameters**:
+* `timeToFade`: The length of the fade in frames
+* `unused`: 
+* `fadeColorRed`: Red component of the fade color (0-255)
+* `fadeColorGreen`: Green component of the fade color (0-255)
+* `fadeColorBlue`: Blue component of the fade color (0-255)
+* `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
+
 ## (0x07)
 ## `SND_PLAY` (0x08)
 **Subroutine address**: 0x20531E0
@@ -116,7 +129,13 @@ Removed in final version of game (not referenced in any scripts.)
 Plays or stops background music.
 
 ## (0x0C)
-## (0x0D)
+## `FLAG` (0x0D)
+**Subroutine address**: 0x2053490
+
+**Parameters**:
+* `flag`: The flag to set or clear
+* `set`: 1 = set, 0 = clear
+
 ## (0x0E)
 ## `TOGGLE_DIALOGUE` (0x0F)
 **Subroutine address**: 0x2053554
@@ -126,7 +145,21 @@ Plays or stops background music.
 
 Shows/hides the dialogue box. Note that plenty of other commands already do one of these (e.g., `DIALOGUE` automatically shows the dialogue box).
 
-## (0x10)
+## `SELECT` (0x10)
+**Subroutine address**: 0x2053580
+
+**Parameters**:
+* `option1`: The 1-indexed number of the first choice to be presented
+* `option2`: The 1-indexed number of the second choice to be presented
+* `option3`: The 1-indexed number of the third choice to be presented
+* `option4`: The 1-indexed number of the fourth choice to be presented
+* `unknown08`: 
+* `unknown0A`: 
+* `unknown0C`: 
+* `unknown0E`: 
+
+Presents the player with a series of choices that branch the dialogue tree. Choices are defined in their own section and have IDs that correspond to flags set in the flag section. Each ID also corresponds to a specific code block to which the script execution jumps after selection, though this mechanism is not well understood.
+
 ## `SCREEN_SHAKE` (0x11)
 **Subroutine address**: 0x2053758
 
@@ -138,7 +171,14 @@ Shows/hides the dialogue box. Note that plenty of other commands already do one 
 Shakes the bottom screen.
 
 ## (0x12)
-## (0x13)
+## `GOTO` (0x13)
+**Subroutine address**: 0x2053884
+
+**Parameters**:
+* `blockId`: The ID of the script block to jump to as defined in the Labels section
+
+Jumps to a particular code block.
+
 ## (0x14)
 ## `WAIT` (0x15)
 **Subroutine address**: 0x20539D0
@@ -161,11 +201,11 @@ Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This com
 **Subroutine address**: 0x2053BC0
 
 **Parameters**:
-* `addValue`: The value to add to the Haruhi Meter (moves the meter toward "Distracted")
-* `subtractValue`: The value to subtract from the Haruhi Meter (moves the meter toward "Focused")
-* `setValue`: The value to set the Haruhi Meter at
+* `unused`: Does not seem to be used
+* `addValue`: The value to add to the Haruhi Meter (positive values move the meter toward Distracted while negative values move it toward Focused)
+* `setValue`: The value to set the Haruhi Meter at (does not show the meter)
 
-Modifies the value of the Haruhi Meter. Use only one of the parameters. The middle of the meter is set at 9.
+Modifies the value of the Haruhi Meter. The meter maximum value is 9.
 
 ## (0x1A)
 ## `BG_PALEFFECT` (0x1B)
@@ -193,7 +233,7 @@ Modifies the value of the Haruhi Meter. Use only one of the parameters. The midd
 * `bgIndexSuper`: The index of a background to display and leave superimposed; specify instead of `bgIndex`
 * `fadeTime`: The time to fade in in frames
 
-Similar to `BG_DISP` but fades in the background rather than just displaying it.
+Similar to `BG_DISPTEMP` but crossfades the background rather than just displaying it.
 
 ## `TRANS_OUT` (0x1D)
 **Subroutine address**: 0x2054714
@@ -255,7 +295,15 @@ Sets the read flag for a particular script section, indicating that if this sect
 ## (0x24)
 ## (0x25)
 ## (0x26)
-## (0x27)
+## `UNKNOWN27` (0x27)
+**Subroutine address**: 0x2054C44
+
+**Parameters**:
+* `unknown00`
+* `unknown02`
+
+This command checks for the presence of `unknown00` in an array and, if it finds it, sets a memory value to `unknown02` for a set amount of time (~6 seconds). The effect of that operation is unknown.
+
 ## `NEXT_SCENE` (0x28)
 **Subroutine address**: 0x2054C78
 
@@ -264,7 +312,15 @@ Sets the read flag for a particular script section, indicating that if this sect
 Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580).
 
 ## (0x29)
-## (0x2A)
+## `GLOBAL` (0x2A)
+**Subroutine address**: 0x2054D48
+
+**Parameters**:
+* `globalIndex`: The index of the global variable to modify (2-7)
+* `value`: The value to add to the global variable
+
+Modifies one of six global variables. These variables persist across scenes.
+
 ## `CHIBI_ENTEREXIT` (0x2B)
 **Subroutine address**: 0x2054D7C
 
@@ -302,7 +358,14 @@ Sets the upper screen to be an episode title texture.
 Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.)
 
 ## (0x39)
-## (0x3A)
+## `BG_DISPTEMP` (0x3A)
+**Subroutine address**: 0x2055810
+
+**Parameters**:
+* `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
+
+Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
+
 ## (0x3B)
 ## `OP_MODE` (0x3C)
 **Subroutine address**: 0x2055D84
@@ -319,5 +382,11 @@ Suppresses the top screen UI, disables dialogue skipping, and marks the center o
 
 A command nearly identical to `WAIT`, but allows for the wait to be canceled with a button press or screen tap.
 
-## (0x3E)
+## `BG_REVERT` (0x3E)
+**Subroutine address**: 0x2055EEC
+
+**Parameters**: None
+
+Reverts the background to the last call of `BG_DISP` (i.e. undoes any `BG_FADE` or `BG_DISPTEMP` calls).
+
 ## (0x3F)
