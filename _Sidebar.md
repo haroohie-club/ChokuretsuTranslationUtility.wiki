@@ -1,7 +1,7 @@
-* [Home](Home.md)
+## [Home](Home)
 
 # ROM Contents
-* [Files](Files.md)
+## [Files](Files)
 
-## Event Files
-* [Commands](Event-File-Commands.md)
+# Event Files
+## [Commands](Event-File-Commands)
