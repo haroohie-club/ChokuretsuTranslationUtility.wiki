@@ -598,6 +598,9 @@ Displays falling confetti on the top screen.
 Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
 
 ## `BG_SCROLL` (0x3B)
+**Subroutine address**: 0x2055B50
+
+**Parameters**:
 * `scrollDirection`: 1 = down, 2 = up, 3 = left, 4 = right, 5 = diagonal right-down, 6 = diagonal left-up
 * `scrollSpeed`: Speed at which to scroll
 
