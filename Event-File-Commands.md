@@ -527,7 +527,7 @@ Moves a piece (or pieces) on the chessboard.
 * `piece3`: A space containing a piece whose potential moves to highlight
 * `piece4`: A space containing a piece whose potential moves to highlight
 
-Highlights the potential moves a piece in red. If a piece has already been highlighted, this command unhighlights it.
+Highlights the potential moves of a piece in red. If a piece has already been highlighted, this command unhighlights it.
 
 ## `CHESS_TOGGLE_HIGHLIGHT` (0x32)
 **Subroutine address**: 0x2055340
