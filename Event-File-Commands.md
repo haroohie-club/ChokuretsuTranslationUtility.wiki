@@ -327,6 +327,7 @@ Plays a transition to black. Seems to be followed by `NOOP1`.
 
 ### Transitions
 | `index` | Transition |
+|---------|------------|
 | 0x00 | Wipe right |
 | 0x01 | Wipe down |
 | 0x02 | Wipe diagonal right/down |
@@ -346,6 +347,7 @@ Plays a transition from black into the scene.
 
 ### Transitions
 | `index` | Transition |
+|---------|------------|
 | 0x00 | Wipe right |
 | 0x01 | Wipe down |
 | 0x02 | Wipe diagonal right |
