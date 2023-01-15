@@ -2,7 +2,13 @@ Event files contain a series of scripts that determine the flow of the scene. Th
 
 Parameters are all passed as an array of 14 shorts.
 
-## (0x00)
+## `INIT_READ_FLAG` (0x00)
+**Subroutine address**: 0x2052250
+
+**Parameters**: None
+
+Initializes the read flag, probably? Unused in the game.
+
 ## `DIALOGUE` (0x01)
 **Subroutine address**: 0x205229C
 
@@ -67,7 +73,14 @@ Displays a line of dialogue and/or manipulates character sprites.
 
 Loads a "KBG" into memory. It it unknown what these files do once loaded.
 
-## (0x03)
+## `PIN_MNL` (0x03)
+**Subroutine address**: 0x2052D90
+
+**Parameters**:
+* `dialogueIndex`: Dialogue line index
+
+Draws a dialogue line as monologue over all other dialogue. Undone by completing a chess game.
+
 ## `BG_DISP` (0x04)
 **Subroutine address**: 0x205602C
 
@@ -91,13 +104,25 @@ Displays a background image on the lower screen.
 
 **Parameters**:
 * `timeToFade`: The length of the fade in frames
-* `unused`: 
+* `unused`
 * `fadeColorRed`: Red component of the fade color (0-255)
 * `fadeColorGreen`: Green component of the fade color (0-255)
 * `fadeColorBlue`: Blue component of the fade color (0-255)
 * `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
 
-## (0x07)
+## `SCREEN_FLASH` (0x07)
+**Subroutine address**: 0x20530D8
+
+**Parameters**:
+* `fadeInTime`: Time for the fade in portion of the flash in frames
+* `holdTime`: Time to hold on the flash color in frames
+* `fadeOutTime`: Time for the fade out portion of the flash in frames
+* `flashColorRed`: Red component of the flash color
+* `flashColorGreen`: Green component of the flash color
+* `flashColorBlue`: Blue component of the flash color
+
+Flashes the screen a specified color for a specified amount of time.
+
 ## `SND_PLAY` (0x08)
 **Subroutine address**: 0x20531E0
 
@@ -115,7 +140,13 @@ Plays a sound from the SDAT `snd.bin`.
 
 Removed in final version of game (not referenced in any scripts.)
 
-## (0x0A)
+## `UNKNOWN0A` (0x0A)
+**Subroutine address**: 0x2053290
+
+**Parameters**: None
+
+Unused in the game, unknown what this does.
+
 ## `BGM_PLAY` (0x0B)
 **Subroutine address**: 0x20532B0
 
@@ -128,7 +159,11 @@ Removed in final version of game (not referenced in any scripts.)
 
 Plays or stops background music.
 
-## (0x0C)
+## `VCE_PLAY` (0x0C)
+* `vceIndex`: The index of the voice file to be played as defined in `DS_SND.S` (dat 0x9A)
+
+Plays a voice file.
+
 ## `FLAG` (0x0D)
 **Subroutine address**: 0x2053490
 
@@ -138,7 +173,14 @@ Plays or stops background music.
 
 Sets or clears a flag. Note that the value of the flag is for some reason one greater than its actual name (e.g. "F70" is accessed by `FLAG 71`).
 
-## (0x0E)
+## `TOPIC_GET` (0x0E)
+**Subroutine address**: 0x20534C8
+
+**Parameters**:
+* `topicId`: The ID of the topic to give the player as defined in `TOPIC.S` (evt 0x245)
+
+Give the player a particular topic.
+
 ## `TOGGLE_DIALOGUE` (0x0F)
 **Subroutine address**: 0x2053554
 
@@ -160,19 +202,27 @@ Shows/hides the dialogue box. Note that plenty of other commands already do one 
 * `unknown0C`: 
 * `unknown0E`: 
 
-Presents the player with a series of choices that branch the dialogue tree. Choices are defined in their own section and have IDs that correspond to flags set in the flag section. Each ID also corresponds to a specific code block to which the script execution jumps after selection, though this mechanism is not well understood.
+Presents the player with a series of choices that branch the dialogue tree. Choices are defined in their own section and have IDs that correspond to labels set in the labels section. When a choice is chosen, this ID is used to select which script block will be jumped to.
+
+`SELECT` cannot be used in the initial, unnamed script block.
 
 ## `SCREEN_SHAKE` (0x11)
 **Subroutine address**: 0x2053758
 
 **Parameters**:
-* `duration`: Effect duration in frames
+* `duration`: Effect duration in frames (if -1, shakes indefinitely)
 * `horizontalIntensity`: Intensity of the shake in the horizontal direction
 * `verticalIntensity`: Intensity of the shake in the vertical direction
 
 Shakes the bottom screen.
 
-## (0x12)
+## `SCREEN_SHAKE_STOP` (0x12)
+**Subroutine address**: 0x2053818
+
+**Parameters**: None
+
+Stops screen shaking from a `SCREEN_SHAKE` command.
+
 ## `GOTO` (0x13)
 **Subroutine address**: 0x2053884
 
@@ -181,7 +231,15 @@ Shakes the bottom screen.
 
 Jumps to a particular code block.
 
-## (0x14)
+## `SCENE_GOTO` (0x14)
+**Subroutine address**: 0x205390C
+
+**Parameters**:
+* `conditionalIndex`: Index into the conditionals block that contains the name of the scene to go to
+
+Goes to a particular scene whose name is defined in the conditionals. Note that this scene cannot be just any evt file in evt.bin; it must be contained
+within a special array in ARM9 itself; thus, ROM hacks may decide to change the location of this array.
+
 ## `WAIT` (0x15)
 **Subroutine address**: 0x20539D0
 
@@ -190,7 +248,13 @@ Jumps to a particular code block.
 
 Waits a particular number of frames.
 
-## (0x16)
+## `HOLD` (0x16)
+**Subroutine address**: 0x2053A20
+
+**Parameters**: None
+
+Stops script execution until input is received from the player. 
+
 ## `NOOP1` (0x17)
 **Subroutine address**: 0x2053A68
 
@@ -204,7 +268,7 @@ Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This com
 **Parameters**:
 * `conditionalIndex`: The index of the conditional to check from the conditionals section
 * `unused`
-* `gotoLocation`: The ID of the script block to jump to
+* `gotoId`: The ID of the script block to jump to
 
 Goes to a specified script block if a specified conditional is true.
 
@@ -218,7 +282,14 @@ Goes to a specified script block if a specified conditional is true.
 
 Modifies the value of the Haruhi Meter. The meter maximum value is 9.
 
-## (0x1A)
+## `HARUHI_METER_NOSHOW` (0x1A)
+**Subroutine address**: 0x2053E3C
+
+**Parameters**:
+* `addValue`: The value to add to the Haruhi Meter
+
+Adds to the Haruhi Meter without showing the Haruhi Meter UI. Unused in the game.
+
 ## `BG_PALEFFECT` (0x1B)
 **Subroutine address**: 0x2053F7C
 
@@ -293,7 +364,16 @@ Plays a transition from black into the scene.
 
 Modifies the displayed "place name."
 
-## (0x20)
+## `ITEM_DISPIMG` (0x20)
+**Subroutine address**: 0x2054938
+
+**Parameters**:
+* `itemIndex`: The index of the item to display
+* `x?`
+* `y?`
+
+Displays the specified item image. Under certain circumstances, this should work; however it seems this soft locks the game most of the time. Unused.
+
 ## `SET_READ_FLAG` (0x21)
 **Subroutine address**: 0x2054A3C
 
@@ -301,8 +381,19 @@ Modifies the displayed "place name."
 
 Sets the read flag for a particular script section, indicating that this section can be skipped.
 
-## (0x22)
-## (0x23)
+## `STOP` (0x22)
+**Subroutine address**: 0x2054ABC
+
+**Parameters**: None
+
+Stops script execution and soft locks the game. Unused.
+
+## `NOOP2` (0x23)
+
+**Parameters**: None
+
+Does nothing. Unused.
+
 ## `LOAD_ISOMAP` (0x24)
 **Subroutine address**: 0x2054B14
 
@@ -354,7 +445,14 @@ This command displays an emote in a speech bubble above a chibi figure on the to
 
 Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580).
 
-## (0x29)
+## `SKIP_SCENE` (0x29)
+**Subroutine address**: 0x2054CD4
+
+**Parameters**:
+* `scenesToSkip`: Number of scenes that should be skipped
+
+Sets up the `NEXT_SCENE` command to skip a specified number of scenes as defined in `SCENARIO.S` (evt.bin #580).
+
 ## `GLOBAL` (0x2A)
 **Subroutine address**: 0x2054D48
 
@@ -374,7 +472,13 @@ Modifies one of six global variables. These variables persist across scenes.
 
 Specifies a chibi figure to enter or exit the top screen.
 
-## (0x2C)
+## `AVOID_DISP` (0x2C)
+**Subroutine address**: 0x2054DB4
+
+**Parameters**: None
+
+Displays the "Main Topic -> Avoid" graphics.
+
 ## `GLOBAL2D` (0x2D)
 **Subroutine address**: 0x2054FA8
 
@@ -383,15 +487,85 @@ Specifies a chibi figure to enter or exit the top screen.
 
 Sets a global variable to a specified value. Only used in one place so it's difficult to determine what it affects.
 
-## (0x2E)
-## (0x2F)
-## (0x30)
-## (0x31)
-## (0x32)
-## (0x33)
-## (0x34)
-## (0x35)
-## (0x36)
+## `CHESS_LOAD` (0x2E)
+**Subroutine address**: 0x2054FD8
+
+**Parameters**:
+* `chessFileIndex`: The index of the chess file in dat.bin
+
+Loads a chess file into memory and (if the chess overlay is loaded) places it on the chessboard.
+
+## `CHESS_VGOTO` (0x2F)
+**Subroutine address**: 0x2055034
+
+**Parameters**:
+* `clearBlock`: Script block to go to if the chess game is cleared
+* `missBlock`: Script block to go to if the chess game is failed
+* `miss2Block`: Script block to go to if the chess game is failed in some unused way
+
+Monitors for the end of the chess game and then jumps to a specified script block depending on the outcome.
+
+## `CHESS_MOVE` (0x30)
+**Subroutine address**: 0x2055160
+
+**Parameters**:
+* `whiteSpaceBegin`: The space where a white piece to move is (-1 to not move)
+* `whiteSpaceEnd`: The space where the white piece should move to (-1 to not move)
+* `blackSpaceBegin`: The space where a black piece to move is (-1 to not move)
+* `blackSpaceEnd`: The space where the black piece should move to (-1 to not move)
+
+Moves a piece (or pieces) on the chessboard.
+
+## `CHESS_TOGGLE_GUIDE` (0x31)
+**Subroutine address**: 0x20552BC
+
+**Parameters**:
+* `piece1`: A space containing a piece whose potential moves to highlight
+* `piece2`: A space containing a piece whose potential moves to highlight
+* `piece3`: A space containing a piece whose potential moves to highlight
+* `piece4`: A space containing a piece whose potential moves to highlight
+
+Highlights the potential moves a piece in red. If a piece has already been highlighted, this command unhighlights it.
+
+## `CHESS_TOGGLE_HIGHLIGHT` (0x32)
+**Subroutine address**: 0x2055340
+
+**Parameters**:
+* params `spacesToHighlight`: A list of spaces to highlight, terminated with a -1
+
+Highlights spaces on the chessboard in yellow. If a space is already highlighted, this command unhighlights it.
+
+## `CHESS_TOGGLE_CROSS` (0x33)
+**Subroutine address**: 0x20553F0
+
+**Parameters**:
+* params `spacesToCross`: A list of spaces to cross out, terminated with a -1
+
+Crosses out spaces on the chessboard with a red X. If a space is already crossed out, this command uncrosses it out.
+
+## `CHESS_CLEAR_ANNOTATIONS` (0x34)
+**Subroutine address**: 0x20554A0
+
+**Parameters**: None
+
+Clears all chessboard annotations. Unused.
+
+## `CHESS_RESET` (0x35)
+**Subroutine address**: 0x20555B0
+
+**Parameters**: None
+
+Resets the chessboard to its original state.
+
+## `SCENE_GOTO2` (0x36)
+**Subroutine address**: 0x20554F4
+
+**Parameters**:
+* `conditionalIndex`: Index into the conditionals block that contains the name of the scene to go to
+
+Goes to a particular scene whose name is defined in the conditionals. Note that this scene cannot be just any evt file in evt.bin; it must be contained
+within a special array in ARM9 itself; thus, ROM hacks may decide to change the location of this array. Unlike `SCENE_GOTO`, this command does not clear a flag before jumping. Otherwise, they seem to be identical.
+
 ## `EPHEADER` (0x37)
 **Subroutine address**: 0x20555DC
 
@@ -400,14 +574,21 @@ Sets a global variable to a specified value. Only used in one place so it's diff
 
 Sets the upper screen to be an episode title texture.
 
-## `NOOP2` (0x38)
+## `NOOP3` (0x38)
 **Subroutine address**: 0x20556E8
 
 **Parameters**: None
 
 Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.)
 
-## (0x39)
+## `CONFETTI` (0x39)
+**Subroutine address**: 0x2055700
+
+**Parameters**:
+* `on`: If 1, turns confetti. If 0, turns it off.
+
+Displays falling confetti on the top screen.
+
 ## `BG_DISPTEMP` (0x3A)
 **Subroutine address**: 0x2055810
 
@@ -416,7 +597,12 @@ Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.)
 
 Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
 
-## (0x3B)
+## `BG_SCROLL` (0x3B)
+* `scrollDirection`: 1 = down, 2 = up, 3 = left, 4 = right, 5 = diagonal right-down, 6 = diagonal left-up
+* `scrollSpeed`: Speed at which to scroll
+
+When a background that is larger than the screen is shown, scrolls the background in a particular direction.
+
 ## `OP_MODE` (0x3C)
 **Subroutine address**: 0x2055D84
 
@@ -439,4 +625,7 @@ A command nearly identical to `WAIT`, but allows for the wait to be canceled wit
 
 Reverts the background to the last call of `BG_DISP` (i.e. undoes any `BG_FADE` or `BG_DISPTEMP` calls).
 
-## (0x3F)
+## `BG_DISP2` (0x3F)
+**Subroutine address**: 0x205602C
+
+While this is listed as a separate command, it's the same routine as `BG_DISP`.
