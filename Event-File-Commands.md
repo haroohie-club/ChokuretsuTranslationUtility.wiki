@@ -14,13 +14,17 @@ Initializes the read flag, probably? Unused in the game.
 
 **Parameters**:
 * `dialogueIndex`: Dialogue line index
-* `spriteIndex`: Index of the character sprite to display (defined in `CHRDATA.S` [dat 0x008])
+* `spriteIndex`: Index of the character sprite to display, as defined in `CHRDATA.S` (dat 0x008)
 * `spriteEntranceTransition`: Transition that makes the sprite enter
 * `spriteExitOrInternalTransition`: Transition that makes the sprite exit
 * `spriteShake`: Applies a shaking effect to the sprite 
 * `voiceIndex`: Voiced line index
 * `textVoiceFont`: The voice font to be applied when no voiced line is used, defined as an index into `MESSINFO.S` (dat 0x076)
-* `textSpeed`: The speed at which the text is rendered
+* `textSpeed`: The speed at which the text is rendered, defined as an index into `MESSINFO.S` (dat 0x076)
+* `textEntranceEffect`: The effect to use as the text is printed to the screen
+* `spriteLayer`: Determines which "layer" a sprite should be rendered on on entrance; higher numbers are rendered on top of lower ones
+* `continue`: If 1, continues displaying the next dialogue line in the same box
+* `unknown11`
 
 Displays a line of dialogue and/or manipulates character sprites.
 
@@ -65,6 +69,13 @@ Displays a line of dialogue and/or manipulates character sprites.
 | 0x04 | Shake right |
 | 0x05 | Shake left |
 
+### Text Entrance Effects
+| `textEntranceEffect` | Effect |
+|----------------------|--------|
+| 0x00 | Normal |
+| 0x01 | Shrink in |
+| 0x02 | Terminal typing |
+
 ## `KBG_DISP` (0x02)
 **Subroutine address**: 0x2052CA8
 
@@ -104,11 +115,12 @@ Displays a background image on the lower screen.
 
 **Parameters**:
 * `timeToFade`: The length of the fade in frames
-* `unused`
+* `unknown1`
 * `fadeColorRed`: Red component of the fade color (0-255)
 * `fadeColorGreen`: Green component of the fade color (0-255)
 * `fadeColorBlue`: Blue component of the fade color (0-255)
 * `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
+* `unknown6`
 
 ## `SCREEN_FLASH` (0x07)
 **Subroutine address**: 0x20530D8
@@ -596,6 +608,7 @@ Displays falling confetti on the top screen.
 
 **Parameters**:
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
+* `unknown1`
 
 Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
 
