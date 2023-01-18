@@ -24,7 +24,7 @@ Initializes the read flag, probably? Unused in the game.
 * `textEntranceEffect`: The effect to use as the text is printed to the screen
 * `spriteLayer`: Determines which "layer" a sprite should be rendered on on entrance; higher numbers are rendered on top of lower ones
 * `continue`: If 1, continues displaying the next dialogue line in the same box
-* `unknown11`
+* `noLipFlap`: Manually disables lip flaps for dialogue that would otherwise have them
 
 Displays a line of dialogue and/or manipulates character sprites.
 
@@ -80,9 +80,9 @@ Displays a line of dialogue and/or manipulates character sprites.
 **Subroutine address**: 0x2052CA8
 
 **Parameters**:
-* `kbgIndex`: The index of the k-background as defined in `BGTBL.S` (dat.bin #003)
+* `kbgIndex`: The index of the "kinetic" background as defined in `BGTBL.S` (dat.bin #003)
 
-Loads a "KBG" into memory. It it unknown what these files do once loaded.
+Displays a particular "kinetic" (my word) background on the top screen.
 
 ## `PIN_MNL` (0x03)
 **Subroutine address**: 0x2052D90
@@ -105,22 +105,25 @@ Displays a background image on the lower screen.
 
 **Parameters**:
 * `timeToFade`: The length of the fade in frames
-* `unused`
+* `fadeInToPercentage`: The percentage darkness to fade into (where 0 is fully bright and 100 is fully dark; e.g. 50 means the screen will be 50% darker 
+  than full brightness when the fade in is complete); only respected by color fades
 * `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
-* `fadeColor`: 1 is black, 2 is white, 0 is the color set by a previous `SCREEN_FADEOUT`.
-  0 must be used if there was a `SCREEN_FADEOUT` used previously. 1 and 2 must be used if no previous `SCREEN_FADEOUT` was called. Color is only applied to bottom screen fade, top screen is always black.
+* `fadeColor`: 1 is black, 2 is white, 0 is the color set by a previous `SCREEN_FADEOUT`; this parameter must match that of the previous
+  `SCREEN_FADEOUT` call
 
 ## `SCREEN_FADEOUT` (0x06)
 **Subroutine address**: 0x2052F9C
 
 **Parameters**:
 * `timeToFade`: The length of the fade in frames
-* `unknown1`
+* `fadeOutToPercentage`:The percentage darkness to fade into (where 0 is fully bright and 100 is fully dark; e.g. 50 means that the screen will be 50%
+  brighter than full black when the fade is complete); only respected by color fades
 * `fadeColorRed`: Red component of the fade color (0-255)
 * `fadeColorGreen`: Green component of the fade color (0-255)
 * `fadeColorBlue`: Blue component of the fade color (0-255)
 * `fadeLocation`: 0 is bottom screen, 1 is top screen, 2 is both screens
-* `unknown6`
+* `fadeColor`: 1 is black, 2 is white, 0 uses the RGB color set by the `fadeColorRed`, `Green`, and `Blue` parameters of this command; this parameter
+  must match that of the subsequent `SCREEN_FADEIN` call
 
 ## `SCREEN_FLASH` (0x07)
 **Subroutine address**: 0x20530D8
@@ -414,7 +417,7 @@ Does nothing. Unused.
 **Parameters**:
 * `mapFileIndex`: The index of the map in dat.bin
 
-Loads an isometric map for usage by `ISO_START`.
+Loads an isometric map for usage by `ISO_START`. Automatically fades to screen to black.
 
 ## `INVEST_START` (0x25)
 **Subroutine address**: 0x2054B6C
@@ -426,14 +429,14 @@ Loads an isometric map for usage by `ISO_START`.
 * `unknown03`
 * `endScriptBlock`: The script block that contains the `INVEST_END` command.
 
-Starts investigation mode.
+Starts investigation mode. Automatically fades screen in from black.
 
 ## `INVEST_END` (0x26)
 **Subroutine address**: 0x2054BE0
 
 **Parameters**: None
 
-Ends investigation mode and returns to the main visual novel format of the game.
+Ends investigation mode and returns to the main visual novel format of the game. Automatically fades screen to black.
 
 ## `CHIBI_EMOTE` (0x27)
 **Subroutine address**: 0x2054C44
