@@ -391,12 +391,12 @@ Modifies the displayed "place name."
 
 Displays the specified item image. Under certain circumstances, this should work; however it seems this soft locks the game most of the time. Unused.
 
-## `SET_READ_FLAG` (0x21)
+## `BACK` (0x21)
 **Subroutine address**: 0x2054A3C
 
 **Parameters**: None
 
-Sets the read flag for a particular script section, indicating that this section can be skipped.
+When used in the initial script section, returns to the first script block. Otherwise, makes the script return to whatever called it (e.g. the puzzle phase).
 
 ## `STOP` (0x22)
 **Subroutine address**: 0x2054ABC
@@ -611,7 +611,7 @@ Displays falling confetti on the top screen.
 
 **Parameters**:
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
-* `unknown1`
+* `displayBottom`: If 1, displays the bottom of a tall background; if 0, displays the top
 
 Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
 
