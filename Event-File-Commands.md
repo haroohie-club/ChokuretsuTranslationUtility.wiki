@@ -23,7 +23,7 @@ Initializes the read flag, probably? Unused in the game.
 * `textSpeed`: The speed at which the text is rendered, defined as an index into `MESSINFO.S` (dat 0x076)
 * `textEntranceEffect`: The effect to use as the text is printed to the screen
 * `spriteLayer`: Determines which "layer" a sprite should be rendered on on entrance; higher numbers are rendered on top of lower ones
-* `continue`: If 1, continues displaying the next dialogue line in the same box
+* `dontClearText`: If 1, continues displaying the next dialogue line in the same box
 * `noLipFlap`: Manually disables lip flaps for dialogue that would otherwise have them
 
 Displays a line of dialogue and/or manipulates character sprites.
