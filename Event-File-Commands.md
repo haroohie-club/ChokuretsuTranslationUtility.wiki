@@ -82,7 +82,7 @@ Displays a line of dialogue and/or manipulates character sprites.
 **Parameters**:
 * `kbgIndex`: The index of the "kinetic" background as defined in `BGTBL.S` (dat.bin #003)
 
-Displays a particular "kinetic" (my word) background on the top screen.
+Displays a particular "kinetic" (my word) background on the top screen. Must be of type `KINETIC_SCREEN`.
 
 ## `PIN_MNL` (0x03)
 **Subroutine address**: 0x2052D90
@@ -98,7 +98,7 @@ Draws a dialogue line as monologue over all other dialogue. Undone by completing
 **Parameters**:
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
 
-Displays a background image on the lower screen.
+Displays a background image on the lower screen. The background image can only be of type `TEX_BOTTOM`.
 
 ## `SCREEN_FADEIN` (0x05)
 **Subroutine address**: 0x2052E5C
@@ -236,7 +236,7 @@ Shakes the bottom screen.
 
 **Parameters**: None
 
-Stops screen shaking from a `SCREEN_SHAKE` command.
+Stops screen shaking from a [`SCREEN_SHAKE`](#screen_shake-0x11) command.
 
 ## `GOTO` (0x13)
 **Subroutine address**: 0x2053884
@@ -275,7 +275,7 @@ Stops script execution until input is received from the player.
 
 **Parameters**: None.
 
-Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This command always follows `TRANS_OUT`.
+Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.) This command always follows [`TRANS_OUT`](#trans_out-0x1d).
 
 ## `VGOTO` (0x18)
 **Subroutine address**: 0x2053A70
@@ -326,11 +326,11 @@ Adds to the Haruhi Meter without showing the Haruhi Meter UI. Unused in the game
 **Subroutine address**: 0x20541E0
 
 **Parameters**:
-* `bgIndex`: The index of the background to display; defined in `BGTBL.S` (dat 0x003)
-* `bgIndexSuper`: The index of a background to display and leave superimposed; specify instead of `bgIndex`
+* `bgIndex`: The index of the background to display as with [`BG_DISP`](#bg_disp-0x04); defined in `BGTBL.S` (dat 0x003)
+* `bgTempIndex`: The index of a background to display as [`BG_DISPTEMP`](#bg_disptemp-0x3a); specify instead of `bgIndex`
 * `fadeTime`: The time to fade in in frames
 
-Similar to `BG_DISPTEMP` but crossfades the background rather than just displaying it.
+Like the other BG display commands but crossfades the background rather than just displaying it.
 
 ## `TRANS_OUT` (0x1D)
 **Subroutine address**: 0x2054714
@@ -338,7 +338,7 @@ Similar to `BG_DISPTEMP` but crossfades the background rather than just displayi
 **Parameters**:
 * `index`: The index of the particular transition to use
 
-Plays a transition to black. Seems to be followed by `NOOP1`.
+Plays a transition to black. Typically followed by [`NOOP1`](#noop1-0x17).
 
 ### Transitions
 | `index` | Transition |
@@ -417,7 +417,7 @@ Does nothing. Unused.
 **Parameters**:
 * `mapFileIndex`: The index of the map in dat.bin
 
-Loads an isometric map for usage by `ISO_START`. Automatically fades to screen to black.
+Loads an isometric map for usage by [`INVEST_START`](#invest_start-0x25). Automatically fades to screen to black.
 
 ## `INVEST_START` (0x25)
 **Subroutine address**: 0x2054B6C
@@ -427,7 +427,7 @@ Loads an isometric map for usage by `ISO_START`. Automatically fades to screen t
 * `unknown01`
 * `unknown02`
 * `unknown03`
-* `endScriptBlock`: The script block that contains the `INVEST_END` command.
+* `endScriptBlock`: The script block that contains the [`INVEST_END`](#invest_end-0x26) command.
 
 Starts investigation mode. Automatically fades screen in from black.
 
@@ -468,7 +468,7 @@ Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580
 **Parameters**:
 * `scenesToSkip`: Number of scenes that should be skipped
 
-Sets up the `NEXT_SCENE` command to skip a specified number of scenes as defined in `SCENARIO.S` (evt.bin #580).
+Sets up the [`NEXT_SCENE`](#next_scene-0x28) command to skip a specified number of scenes as defined in `SCENARIO.S` (evt.bin #580).
 
 ## `GLOBAL` (0x2A)
 **Subroutine address**: 0x2054D48
@@ -581,7 +581,8 @@ Resets the chessboard to its original state.
 * `conditionalIndex`: Index into the conditionals block that contains the name of the scene to go to
 
 Goes to a particular scene whose name is defined in the conditionals. Note that this scene cannot be just any evt file in evt.bin; it must be contained
-within a special array in ARM9 itself; thus, ROM hacks may decide to change the location of this array. Unlike `SCENE_GOTO`, this command does not clear a flag before jumping. Otherwise, they seem to be identical.
+within a special array in ARM9 itself; thus, ROM hacks may decide to change the location of this array. Unlike [`SCENE_GOTO`](#scene_goto-0x14),
+this command does not clear a flag before jumping. Otherwise, they seem to be identical.
 
 ## `EPHEADER` (0x37)
 **Subroutine address**: 0x20555DC
@@ -613,7 +614,9 @@ Displays falling confetti on the top screen.
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
 * `displayBottom`: If 1, displays the bottom of a tall background; if 0, displays the top
 
-Exactly as `BG_DSIP` except that the background change can be undone with `BG_REVERT`.
+`BG_DISPTEMP` works as [`BG_DISP`](#bg_disp-0x04) but can display a larger variety of textures &ndash; namely, `TEX_BOTTOM_TEMP`, `TEX_DUAL`,
+and `SINGLE_TEX` BGs. Notably, these are all CGs as opposed to VN backgrounds. Before displaying a standard BG, one should call
+[`BG_REVERT`](#bg_revert-0x3e).
 
 ## `BG_SCROLL` (0x3B)
 **Subroutine address**: 0x2055B50
@@ -637,16 +640,18 @@ Suppresses the top screen UI, disables dialogue skipping, and marks the center o
 **Parameters**:
 * `frames`: The number of frames to wait.
 
-A command nearly identical to `WAIT`, but allows for the wait to be canceled with a button press or screen tap.
+A command nearly identical to [`WAIT`](#wait-0x15), but allows for the wait to be canceled with a button press or screen tap.
 
 ## `BG_REVERT` (0x3E)
 **Subroutine address**: 0x2055EEC
 
 **Parameters**: None
 
-Reverts the background to the last call of `BG_DISP` (i.e. undoes any `BG_FADE` or `BG_DISPTEMP` calls).
+Reverts the background to the last call of `BG_DISP` (i.e. undoes any [`BG_FADE`](#bg_fade-0x1c) or [`BG_DISPTEMP`](#bg_disptemp-0x3a) calls).
+This is required before returning to displaying standard `TEX_BOTTOM` BGs. Note that if reverting a `TEX_DUAL` BG, [`SET_PLACE`](#set_place-0x1f)
+but have been used to set the place location and have it displayed.
 
 ## `BG_DISP2` (0x3F)
 **Subroutine address**: 0x205602C
 
-While this is listed as a separate command, it's the same routine as `BG_DISP`.
+While this is listed as a separate command, it's the same routine as [`BG_DISP`](#bg_disp-0x04).
