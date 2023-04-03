@@ -98,7 +98,7 @@ Draws a dialogue line as monologue over all other dialogue. Undone by completing
 **Parameters**:
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
 
-Displays a background image on the lower screen. The background image can only be of type `TEX_BOTTOM`.
+Displays a background image on the lower screen. The background image can only be of type `TEX_BG`.
 
 ## `SCREEN_FADEIN` (0x05)
 **Subroutine address**: 0x2052E5C
@@ -305,7 +305,7 @@ Modifies the value of the Haruhi Meter. The meter maximum value is 9.
 
 Adds to the Haruhi Meter without showing the Haruhi Meter UI. Unused in the game.
 
-## `BG_PALEFFECT` (0x1B)
+## `PALEFFECT` (0x1B)
 **Subroutine address**: 0x2053F7C
 
 **Parameters**:
@@ -327,7 +327,7 @@ Adds to the Haruhi Meter without showing the Haruhi Meter UI. Unused in the game
 
 **Parameters**:
 * `bgIndex`: The index of the background to display as with [`BG_DISP`](#bg_disp-0x04); defined in `BGTBL.S` (dat 0x003)
-* `bgTempIndex`: The index of a background to display as [`BG_DISPTEMP`](#bg_disptemp-0x3a); specify instead of `bgIndex`
+* `bgTempIndex`: The index of a background to display as [`BG_DISPCG`](#bg_dispcg-0x3a); specify instead of `bgIndex`
 * `fadeTime`: The time to fade in in frames
 
 Like the other BG display commands but crossfades the background rather than just displaying it.
@@ -607,15 +607,15 @@ Does nothing. (Named `NOOP` to avoid conflict with ARM assembly `NOP`.)
 
 Displays falling confetti on the top screen.
 
-## `BG_DISPTEMP` (0x3A)
+## `BG_DISPCG` (0x3A)
 **Subroutine address**: 0x2055810
 
 **Parameters**:
 * `bgIndex`: The index of the background as defined in `BGTBL.S` (dat.bin #003)
 * `displayBottom`: If 1, displays the bottom of a tall background; if 0, displays the top
 
-`BG_DISPTEMP` works as [`BG_DISP`](#bg_disp-0x04) but can display a larger variety of textures &ndash; namely, `TEX_BOTTOM_TEMP`, `TEX_DUAL`,
-and `SINGLE_TEX` BGs. Notably, these are all CGs as opposed to VN backgrounds. Before displaying a standard BG, one should call
+`BG_DISPCG` works as [`BG_DISP`](#bg_disp-0x04) but can display a larger variety of textures &ndash; namely, `TEX_CG`, `TEX_CG_DUAL_SCREEN`,
+`TEX_CG_WIDE`, and `TEX_CG_SINGLE` BGs. Notably, these are all CGs as opposed to VN backgrounds. Before displaying a standard BG, one should call
 [`BG_REVERT`](#bg_revert-0x3e).
 
 ## `BG_SCROLL` (0x3B)
@@ -647,8 +647,8 @@ A command nearly identical to [`WAIT`](#wait-0x15), but allows for the wait to b
 
 **Parameters**: None
 
-Reverts the background to the last call of `BG_DISP` (i.e. undoes any [`BG_FADE`](#bg_fade-0x1c) or [`BG_DISPTEMP`](#bg_disptemp-0x3a) calls).
-This is required before returning to displaying standard `TEX_BOTTOM` BGs. Note that if reverting a `TEX_DUAL` BG, [`SET_PLACE`](#set_place-0x1f)
+Reverts the background to the last call of `BG_DISP` (i.e. undoes any [`BG_FADE`](#bg_fade-0x1c) or [`BG_DISPCG`](#bg_dispcg-0x3a) calls).
+This is required before returning to displaying standard `TEX_BG` BGs. Note that if reverting a `TEX_DUAL` BG, [`SET_PLACE`](#set_place-0x1f)
 but have been used to set the place location and have it displayed.
 
 ## `BG_DISP2` (0x3F)
