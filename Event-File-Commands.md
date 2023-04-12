@@ -649,7 +649,7 @@ A command nearly identical to [`WAIT`](#wait-0x15), but allows for the wait to b
 
 Reverts the background to the last call of `BG_DISP` (i.e. undoes any [`BG_FADE`](#bg_fade-0x1c) or [`BG_DISPCG`](#bg_dispcg-0x3a) calls).
 This is required before returning to displaying standard `TEX_BG` BGs. Note that if reverting a `TEX_DUAL` BG, [`SET_PLACE`](#set_place-0x1f)
-but have been used to set the place location and have it displayed.
+must have been used to set the place location and have it displayed.
 
 `BG_REVERT` does something odd to previously displayed CGs that makes attmpeting to display them again after the BG_REVERT crash/freeze/soft lock the game.
 If you need to go back and forth between the same CGs, consider using [`BG_FADE`](#bg_fade-0x1c).
