@@ -470,14 +470,14 @@ Ends the scene and moves to the next one as listed in `SCENARIO.S` (evt.bin #580
 
 Sets up the [`NEXT_SCENE`](#next_scene-0x28) command to skip a specified number of scenes as defined in `SCENARIO.S` (evt.bin #580).
 
-## `GLOBAL` (0x2A)
+## `MODIFY_FRIENDSHIP` (0x2A)
 **Subroutine address**: 0x2054D48
 
 **Parameters**:
-* `globalIndex`: The index of the global variable to modify (2-7)
-* `value`: The value to add to the global variable
+* `character`: The index of the character whose friendship level will be modified (2-7)
+* `value`: The value to add to the friendship
 
-Modifies one of six global variables. These variables persist across scenes.
+Modifies a character's "Friendship Level" by adding a particular value to it. The value can be positive or negative. Friendship levels start at 1 and persist throughout a playthrough.
 
 ## `CHIBI_ENTEREXIT` (0x2B)
 **Subroutine address**: 0x2054D7C
