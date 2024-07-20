@@ -11,20 +11,11 @@ The Chokuretsu ROM contains the following files:
 * `vce/` &ndash; A directory containing voice files
     - Various `.bin` voice files &ndash; All stored in Sega's ADX and AHX formats (used as far back as the Dreamcast). The tools to decode them are [adx2wav](https://github.com/K0lb3/adx2wav) and [ahx2wav](https://github.com/LemonHaze420/ahx2wav).
     - If you have both tools downloaded, you can point the HaruhiChokuretsuCLI at the directory to have it convert all of the files at once.
-* `dat.bin` &ndash; Data file container. Files of note include:
-    - String Files: #0x001 (AKID0S), #0x005 (BUNN0S), #0x06F (EXTRAS), #0x075 (MESSS), #0x077 (ONGD0S), #0x09E (XTRD0S). #0x075 (MESSS) is of particular note, as it contains the bulk of the UI text.
-    - #0x070 (FACEMOVES) &ndash; Contains references to the Sparkle (SPKL) files in grp.bin. The function of the Sparkle files is unknown at this time.
-    - #0x071 (FONTS) &ndash; The font map file (seems to contain a mapping between Shift-JIS text and the font graphics file).
-    - #0x076 (MESSINFOS) &ndash; The dialogue settings file; contains structs determining how each character in the game speaks.
-    - #0x09A (SND_DSS) &ndash; The first file loaded into the game. Contains file mappings for the BGM and voice files. Function unknown at this time.
-    - #0x09B (SYSTEXS) &ndash; This file contains references to several graphics files used throughout the game.
-* `evt.bin` &ndash; Event file container. Most of these are standard event files containing scene dialogue. A couple of special files include:
-    - #0x219 (EVTTBLS) &ndash; Contains a list of other EVT file names.
-    - #0x244 (SCENARIOS) &ndash; The companion selection text file. Does not have the typical file format of an event file (initialized manually using end pointers only).
-    - #0x245 (TOPICS) &ndash; The Topics file. Contains the names of all topics and mappings to the event files that selecting that topic during the Puzzle Phase triggers.
+* `dat.bin` &ndash; Data file container.
+* `evt.bin` &ndash; Event file container. Most of these are standard event files containing scene dialogue.
 * `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50 (ZENFONTBNF), which is the font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file.
 * `scn.bin` &ndash; The contents of this file archive are unknown and have not been reverse engineered.
-* `snd.bin` &ndash; A standard SDAT file containing the sound effects used in the game.
+* `snd.bin` &ndash; A standard SDAT archive containing the sound effects used in the game.
 
 All files are little-endian (as expected of ARM architecture).
 
@@ -51,15 +42,156 @@ The Shade archive files are arcane and honestly very ugly; however, they are fai
     in the `GetFileLength()` method in [`ArchiveFile.cs`](https://github.com/haroohie-club/ChokuretsuTranslationUtility/blob/main/HaruhiChokuretsuLib/Archive/ArchiveFile.cs).
 
     Encoded file lengths and offsets are all multiples of 0x800.
-* **Secondary Integer Section** &ndash; Starting at (0x20 + 4 * NumItems) and ending at (0x20 + 8 * NumItems)), this section's function remains unknown. It does not seem to be used in-game.
+* **Secondary Integer Section** &ndash; Starting at (0x20 + 4 * NumItems) and ending at (0x20 + 8 * NumItems), this section's function remains unknown. It does not seem to be used in-game.
 * **Filenames Section** &ndash; Starting at (0x20 + 8 * NumItems), this section is not used in-game, only by Shade tooling. It contains the filenames of all the files with a simple cipher.
-* **Files** &ndash; The files in the archives are compressed using a custom run-length encoding algorithm (referred to as Shade compression). 
+* **Files** &ndash; The files in the archives are compressed using a custom LZ algorithm (referred to as Shade compression). 
 
 ## Notable Data Files
 The files in `dat.bin` largely each have their own class or struct that they serialize and thus are difficult to generalize. However, some of these files
-have been reverse-engineered, so their structures will be noted in this section.
+have been reverse-engineered, so their structures will be noted in this section. Additionally, while they each represent their own thing, they do have
+a common header structure that they share with the event files in `evt.bin`. In this section, we will also denote a few files which are stored in `evt.bin` that
+are not event files and thus have more in common with the data files.
 
-### DAT #0x076 (MESSINFOS):
+### Header Structure
+* **0x00-0x03**: Number of sections in the file
+* **0x04-0x07**: Pointer to the end pointers section
+* **0x08-0x0B**: Pointer to start of the file
+* **0x0C-(0x0C + 0x08 * `NumSections`)**: A list of the sections in the file: the first four bytes describe a pointer to that section while the following four bytes describe the number of items in the section
+* **End Pointers section**: At the end of the file, there is a set of pointers that point to every pointer in the main file. This allows those pointers to be resolved into RAM addresses when the file is loaded
+
+### DAT #0x003 (BGTBL.S)
+This is the "background table" file which contains definitions for all the backgrounds in the game (including top screen "kinetic backgrounds" and CGs). The structure of each entry is as follows:
+
+* **0x00-0x01**: The type of the background; the options are:
+    - `KINETIC_SCREEN` (0): this is the top screen backgrounds scroll continuously to the left; they are defined as "screen" files that contain data loaded directly into VRAM
+    * `TEX_BG` (1): a standard, two-component visual novel background used on the bottom screen
+    * `TEX_CG` (10): a standard, two-component CG used on the bottom screen
+    * `TEX_CG_DUAL_SCREEN` (11): a large, two-component CG displayed on both the top and bottom screens that can be scrolled up and down
+    * `TEX_CG_WIDE` (12): a wide, two-component CG displayed on the bottom screen that can be scrolled left and right
+    * `TEX_CG_SINGLE` (15): a tall, single-component CG displayed on the bottom screen that can be scrolled up and down
+* **0x02-0x03**: The index of the first background image (or screen data for `KINETIC_SCREEN` BGs)
+* **0x04-0x05**: The index of the second background (0 for `TEX_CG_SINGLE`)
+
+## DAT #0x007 (CHIBI.S)
+This is the chibi definition file which defines all the chibis used on the top screen and during the ADV portions of the game. Each chibi in the file is composed of 56 chibi entries; the structure of each is:
+
+* **0x00-0x01**: The chibi's texture, the grp.bin index of the sprite texture
+* **0x02-0x03**: The chibi's animation, the grp.bin index of the sprite animation
+
+The chibi entries are defined in a set order that determines their function. The order of this is reproduced below:
+1.  Idle animation, facing down to the left
+2.  Idle animation, facing down to the right
+3.  Idle animation, facing up to the left
+4.  Idle animation, facing up to the right
+5.  Walk cycle animation, facing down to the left
+6.  Walk cycle animation, facing down to the right
+7.  Walk cycle animation, facing up to the left
+8.  Walk cycle animation, facing up to the right
+9.  Search for singularity animation, facing down to the left
+10. Search for singularity animation, facing down to the right
+11. Search for singularity animation, facing up to the left
+12. Search for singularity animation, facing up to the right
+13. Erase singularity animation, facing down to the left
+14. Erase singularity animation, facing down to the right
+15. Erase singularity animation, facing up to the left
+16. Erase singularity animation, facing up to the right
+17. Puzzle phase failure animation, facing down to the left
+18. Puzzle phase failure animation, facing down to the right
+19. Puzzle phase failure animation, facing up to the left
+20. Puzzle phase failure animation, facing up to the right
+21. Puzzle phase success animation, facing down to the left
+22. Puzzle phase success animation, facing down to the right
+23. Puzzle phase success animation, facing up to the left
+24. Puzzle phase success animation, facing up to the right
+25. Puzzle phase ability use animation, facing down to the left
+26. Puzzle phase ability use animation, facing down to the right
+27. Puzzle phase ability use animation, facing up to the left
+28. Puzzle phase ability use animation, facing up to the right
+29. Puzzle phase ability failure animation, facing down to the left
+30. Puzzle phase ability failure animation, facing down to the right
+31. Puzzle phase ability failure animation, facing up to the left
+32. Puzzle phase ability failure animation, facing up to the right
+33. Run cycle animation, facing down to the left
+34. Run cycle animation, facing down to the right
+35. Run cycle animation, facing up to the left
+36. Run cycle animation, facing up to the right
+37. Unknown
+38. Unknown
+39. Unknown
+40. Unknown
+41. Look animation, facing down to the left
+42. Look animation, facing down to the right
+43. Look animation, facing up to the left
+44. Look animation, facing up to the right
+45. Static pose 97, facing down to the left
+46. Static pose 97, facing down to the right
+47. Static pose 97, facing up to the left
+48. Static pose 97, facing up to the right
+49. Static pose 98, facing down to the left
+50. Static pose 98, facing down to the right
+51. Static pose 98, facing up to the left
+52. Static pose 98, facing up to the right
+53. Static pose 99, facing down to the left
+54. Static pose 99, facing down to the right
+55. Static pose 99, facing up to the left
+56. Static pose 99, facing up to the right
+
+### DAT #0x008 (CHRDATA.S):
+This is the "character data" file which defines all the character sprites. Each sprite is composed of three components:
+* The **body** of the sprite, which involves three textures and a layout; multiple sprites can share the same body
+    - Two of the textures are common between all the sprites that share that body, but the third is unique to each sprite
+* The **eye** texture and animation
+* The **mouth** texture and animation
+
+ The structure of each sprite entry is as follows:
+
+* **0x00-0x01**: Unknown
+* **0x02-0x03**: A boolean determining whether this sprite is a "large" sprite or not; large sprites are ones in which the character is closer to the screen and thus the mouth and eye components are larger
+* **0x04-0x05**: The character the sprite is associated with (uses the `Speaker` enum)
+* **0x06-0x07**: The grp.bin index of the first body texture
+* **0x08-0x09**: The grp.bin index of the second body texture
+* **0x0A-0x0B**: The grp.bin index of the body layout
+* **0x0C-0x0D**: The grp.bin index of the third body texture
+* **0x0E-0x0F**: Unused; the disassembly implies that this is for a common animation file (possibly a body animation?)
+* **0x10-0x11**: The grp.bin index of the eye texture
+* **0x12-0x13**: The grp.bin index of the eye animation
+* **0x14-0x15**: The grp.bin index of the mouth texture
+* **0x16-0x17**: The grp.bin index of the mouth animation
+
+### DAT #0x06F (EXTRA.S)
+This is the "extras" definition file that determines various things in the extra mode. It is composed of three sections:
+1. The BGM data section
+2. The CG data section
+3. The extras "settings" section, which contains the number of BGMs and CGs and the pointers to those sections
+
+#### BGMs
+Each entry in the BGM extra data section is structured as follows:
+* **0x00-0x01**: The index of the BGM in `SND_DS.S`
+* **0x02-0x03**: The ID of the flag indicating that the BGM has been encountered in-game
+* **0x04-0x07**: A pointer to a string which defines the title of the BGM as displayed in the BGM viewer in the extras mode
+
+#### CGs
+Each entry in the CG extra data section is structured as follows:
+* **0x00-0x01**: The index of the CG in `BGTBL.S`
+* **0x02-0x03**: Unknown
+* **0x04**: Unknown
+* **0x05**: A byte representing the flag indicating the CG has been encountered in-game; this flag is offset by 851 (e.g. the actual value of the flag is `[this byte] + 851`)
+* **0x06-0x07**: Padding
+* **0x08-0x0B**: A pointer to a string which defines the title of the CG as displayed in the CG viewer in the extras mode
+
+### DAT #0x070 (FACEMOVE.S)
+Unknown at this time.
+
+### DAT #0x071 (FONT.S)
+Contains the charmap for the font (mapping characters to positions on the font graphic)
+
+### DAT #0x072 (ITEM.S)
+Contains definitons for the unused "items" in the game. Each item entry is simply a short pointing to a `grp.bin` index of the graphic associated with that item
+
+### DAT #0x075 (MESS.S)
+Contains definitions for all of the UI text in the game. Each entry is a pointer to a string containing UI text.
+
+### DAT #0x076 (MESSINFO.S):
 This is the dialogue settings file and contains a standard header followed by (at **0x14**) a list of structs (the number of which is stored in **0x10-0x13**) containing
 information on each character's dialogue settings. The 8-byte structs are structured as follows:
 * **0x00-0x01** &ndash; short containing the index of the speaker whose settings are being defined. This maps exactly to the index used in the Dialogue Section of event files
@@ -67,25 +199,200 @@ information on each character's dialogue settings. The 8-byte structs are struct
 * **0x02-0x03** &ndash; short containing the index of the sound font used by this character (for unvoiced lines).
 * **0x04-0x07** &ndash; integer containing the text timer/inverse text speed for the character. The higher this number is, the slower they speak.
 
-### DAT #0x09B (SYSTEXS):
-This file contains references to several graphics files used throughout the game. The file is structured as follows:
-* **0x04-0x07**: Integer file length
-* **0x0C-0x0F**: Pointer to start of structs section
-* **0x10-0x13**: Integer number of struct entries
-* **0x14-0x17**: Pointer to start of end pointers section
-* **Structs Section**: 0x2C length structs containing the following components (most components unknown):
-    - **0x04-0x07**: Integer reference to archive file index
-* **End Pointers Section**: At the end of the file, there are a set of short (16-bit integer) pointers to the struct entries. These pointers have hardcoded references to them
-    in-game code. As an example, overlay_0001 loops over the pointers from 0x2A64 to 0x2A69 to display the logo splash screens on startup (we actually modified this code and
-    #0x09B in order to insert our own splash screens).
+### DAT #0x079 (PARAM.S)
+Unknown at this time.
 
-### EVT #0x245 (TOPICS):
-This is the Topics file, which is actually in `evt.bin` (not `dat.bin`) but is considered a data file nonetheless.
-The Topics file contains an 0x18 byte header followed by an array of 0x24 byte topic structs and then by the end pointers. The topic structs are structured as follows:
-- **0x00-0x01**: A short (16-bit integer) index that is the magical "topic ID" of this topic.
-- **0x02-0x03**: A short (16-bit integer) index to the event file triggered by selecting this topic in the Puzzle Phase.
-- **0x18-0x19**: A short (16-bit integer) pointer to the Shift-JIS encoded text of the topic.
-- **0x1A-0x1B**: A short (16-bit integer) pointer to the Shift-JIS encoded text of the ticker tape text that appears when selecting the topic.
+### DAT #0x07A (PLACE.S)
+Contains definitions for the various "place" graphics displayed on the top screen to indicate the current location. Each entry contains an integer pointing to the `grp.bin` index of that place graphic.
+
+### DAT #0x07D (QMAP.S)
+Contains definitions for the various point-and-click adventure/puzzle maps in the game. The structure of each entry is as follows:
+
+* **0x00-0x03**: A pointer to the name of the map file
+* **0x04-0x07**: A boolean value indicating whether the map is a puzzle phase map (0: adventure, 1: puzzle)
+
+### DAT #0x09A (SND_DS.S)
+Contains definitions of all the different audio for the game. This file has 9 sections, but only three are currently understood.
+
+#### SFX Section (Section 4)
+The SFX section contains definitions for all the sound effects used in the game (SFX are contained in the `snd.bin` SDAT). The entries are defined as follows:
+
+* **0x00-0x01**: The index of the sequence archive in the SDAT containing this SFX
+* **0x02-0x03**: The index of the SFX's sequence in that sequence archive
+* **0x04-0x05**: The volume at which to play the SFX by default
+* **0x06-0x13**: Unknown (one short followed by three ints)
+
+#### BGM Section (Section 5)
+The BGM section contains definitions for all of the background music tracks used in the game. Each BGM track is defined as a pointer to a string with the name of the file to play.
+
+#### Voice Section (Section 6)
+The voice section contains definitions for all of the voiced line files used in the game. Each voiced line track is defined as a pointer to a string with the name of the file to play.
+
+### DAT #0x09B (SYSTEX.S):
+This file contains references to several graphics files used throughout the game. The file contains two sections: a section defining each system texture and a section defining load orders for those systex entries.
+
+#### System Texture Entry
+The system texture entries are defined as follows:
+* **0x00-0x03**: An integer indicating which screen the texture is optimized for; the main engine (bottom screen) is 0 and the sub engine (top screen) is 1
+* **0x04-0x05**: The `grp.bin` index of the texture
+* **0x06-0x07**: The *tpage* of the texture &ndash; this property's name is known through debug strings found in the ARM9 binary but its exact function is not understood yet
+* **0x08-0x09**: Palette number &ndash; the index of the palette to use in 4bpp/16-color images (0-15)
+* **0x0A-0x0B**: A boolean value that, if false, will cause the game to skip some validation routines when loading the texture
+* **0x0C-0x0D**: A short indicating the "load method" for the texture &ndash; not well understood at this point
+* **0x0E-0x0F**: Unknown
+* **0x10-0x11**: Presumably, this is related to the maximum VRAM to allocate for the texture; the name of the property is known from ARM9 binary debug strings but its exact function is not well-understood
+* **0x12-0x17**: Three unknowns shorts
+* **0x18-0x19**: The `grp.bin` index of the animation used by the system texture
+* **0x1A-0x1B**: If the texture is optimized for the sub engine, this is the width of the tiles that should be allocated to the OAM
+* **0x1C-0x1D**: If the texture is optimized for the sub engine, this is the height of the tiles that should be allocated to the OAM
+* **0x1E-0x23**: Three unknown shorts
+* **0x24-0x2B**: Two unknown integers
+
+#### Load Order Entry
+Each load order is a short containing an index to a specific system texture entry. The load orders are what are usually read by the game when determining which system texture to display (rather than directly referencing a systex entry).
+
+### DAT #0x09D (TRANSITION.S)
+This file presumably contains definitions for the transitions used by the `TRANS_IN` and `TRANS_OUT` commands; it is currently not reverse-engineered.
+
+### EVT #0x06A (CHESS.S)
+This file presumably controls the chess mode in some way, but is not understood at this time.
+
+### EVT #0x219 (EVTTBL.S)
+This file contains the event table which defines special properties for the event files. Each entry in the event table is structured as follows:
+
+* **0x00-0x03**: A string representing the name/title of the event file
+* **0x04-0x05**: The `evt.bin` index of the event file
+* **0x06-0x07**: An index indicating which SDAT group the event uses (determining which sound effects should be loaded into memory when the event is started)
+* **0x08-0x09**: The first read flag of the event file; every section of the event file has an automatically-assigned read flag incremented sequentially from this value
+* **0x0A-0x0B**: Padding
+
+### EVT #0x244 (SCENARIO.S)
+The scenario file contains the definition of the overall game flow as well as definitions for each of the "group selection" events in the game. First, a definition of terms:
+
+* The _scenario_ (or _game flow_) is a set of commands that defines the overall structure of the game, including which events are displayed as well as puzzle phases and other encounters
+* A _group selection_ (or _scenario selection_) is the portion of the game where groups of characters are allocated to different activities, causing a branching narrative path.
+* A _scenario activity_ (or _route_selection_) is one of the two to four activities available for allocating characters to during a group selection event. Each activity has a name and is also positioned on the screen
+    in a colored block labeled A, B, C, or D.
+* A _scenario route_ (or _route_) is a combination of characters allocated to a particular activity. If Kyon is present in that allocation, then the game will progress to the event associated with that route
+
+* A set of sections the contents of the group selections. Each group selection has a set of sections defining the "Kyonless Topics" for each route, followed by a set of sections defining the route selections for that group selection.
+* A section defining the group selections
+* A section defining the overall scenario (list of scenario commands)
+* A settings section
+
+#### Kyonless Topic Sections
+Each Kyonless topic section defines a set of topics that will be received if all the characters required for a route _except Kyon_ are allocated to that position. Each topic is definied as a short index into `TOPIC.S`.
+
+#### Scenario Activity Sections
+Each scenario activity section contains is structured as follows:
+
+* **0x00-0x03**: A pointer to the title of the activity
+* **0x04-0x07**: A pointer to the "future description" of the activity (i.e. the description of what _will_ happen if the activity is selected; seen on the group selection screen)
+* **0x08-0x0B**: A pointer to the "past description" of the activity (i.e. the description of what _happened_ if the activity was selected; seen on the after action/topics collected screen)
+* **0x0C-0x17**: A set of three integers defining the _best_ character combination for this activity (i.e. the most topics will be received)
+* **0x18-0x23**: A set of three integers defining the _worst_ character combination for this this activity (i.e. the least topics will be received)
+* **0x24-0x27**: An integer indicating a required brigade member for this activity (i.e. a character locked into this activity)
+* **0x28-0x2B**: An integer boolean indicating whether Haruhi is present on the activity (Haruhi is always locked to a particular activity)
+
+Characters for the best/worst groups and the required brigade member are defined as follows:
+* -1: Any
+* 3: Mikuru
+* 4: Nagato
+* 5: Koizumi
+* 22: None
+
+Following this are a list of all the routes for this activity. Each route has the following structure:
+
+* **0x00-0x03**: An integer indicating which characters are involved (see below for how this is defined)
+* **0x04-0x05**: The `evt.bin` index of the event file associated with this route
+* **0x06-0x07**: The flag indicating this route has been completed
+* **0x08-0x0B**: A pointer to the Kyonless topics section associated with this route
+* **0x0C-0x0F**: A pointer to the title for this route (seen in a speech bubble when Kyon is placed with the other characters required for this route)
+
+The characters involved are defined with a bitmask.
+
+| Brigade Member | Bitmask     |
+|----------------|-------------|
+| Kyon           | 0b0000_0010 |
+| Haruhi         | 0b0000_0100 |
+| Mikuru         | 0b0000_1000 |
+| Nagato         | 0b0001_0000 |
+| Koizumi        | 0b0010_0000 |
+
+Thus, a route that only involves Kyon would have a value of 2. A route with both Kyon and Haruhi would have a value of 6. A route with all characters would have a value of 62.
+
+#### Group Selections Section
+Each group selection has a simple definition in this section:
+
+* **0x00-0x03**: The number of activities in the selection (2-4)
+* **0x04-0x13**: The pointers to the activities in the selection (0 if null)
+
+#### Scenario Commands Section
+This section defines the overall game flow (the main scenario) as a series of commands. The commands available are defined in the [scenario commands](Scenario-Commands) document.
+
+#### Scenario Settings Section
+This section contains pointers to the scenario commands section and group selections section as well as the number of commands and selections in each of those sections.
+
+### EVT #0x245 (TOPIC.S):
+This file contains definitions for all the topics in the game. The topic entries are defined as follows:
+
+* **0x00-0x01**: The "card type" of the topic
+    - 0: Main
+    - 1: Haruhi
+    - 2: Mikuru
+    - 3: Nagato
+    - 4: Koizumi
+    - 5: Sub
+* **0x02-0x03**: The "type" of the topic
+    - 0: Main
+    - 1: Haruhi
+    - 2: Character
+    - 3: Sub
+* **0x04-0x05**: The ID of the topic (this is also the flag associated with obtaining the topic)
+* **0x06-0x07**: The `evt.bin` index of the event file associated with this topic (for non-sub topics, the scene that plays when using the topic in the puzzle phase)
+* **0x08**: The episode group of the topic (1-5)
+* **0x09**: The puzzle phase group of the topic (referenced by the puzzle phases)
+* **0x0A-0x0B**: The category of the topic -- this is essentially the same as the topic type but contains an additional value for "hidden" topics (i.e. fake main topics, described below)
+    - 0: Main
+    - 1: Sub
+    - 3: Character
+    - 4: Haruhi
+    - 5: Hidden
+* **0x0C-0x0D**: The base time gain from this topic (the amount of time you gain by using it before modified by the character accompanying Haruhi)
+* **0x0E-0x11**: Two unknown shorts
+* **0x12-0x13**: The percentage to multiply the base time gain by if Kyon is accompanying Haruhi
+* **0x14-0x15**: The percentage to multiply the base time gain by if Mikuru is accompanying Haruhi
+* **0x16-0x17**: The percentage to multiply the base time gain by if Nagato is accompanying Haruhi
+* **0x18-0x19**: The percentage to multiply the base time gain by if Koizumi is accompanying Haruhi
+* **0x1A-0x1B**: Padding
+* **0x1C-0x1F**: A pointer to the title of this topic
+* **0x20-0x23**: A pointer to the description of this topic
+
+#### Main Topics and Hidden Topics
+Unlike most topics, main topics are confusing as there are actually _two_ of them for each topic. The first is the actual main topic that is used and referenced by the scripts. The second is a
+hidden main topic that contains the reference to the associated event. The hidden topic has an ID/flag 40 greater than the actual main topic. The reason for this system's existence is unknown.
+
+#### EVT 0x24C (TUTORIAL.S)
+This file contains the mappings for the five tutorials in the game. These tutorials are hardcoded as part of the puzzle phase. The entries are structured as follows:
+
+* **0x00-0x01**: The ID/flag of the tutorial
+* **0x02-0x03**: The `evt.bin` index of the tutorial's event file
+
+#### EVT 0x24D (VOICEMAP.S)
+This file is only included in our patch (not in the base game), but I am documenting it here anyway. This file controls the subtitles displayed for the voiced lines in the game.
+
+Each voiced line is treated as its own section. Additionally, instead of the "start file" offset in the header, the text `SUBS` is placed as a means of identifying
+whether this file has been loaded into memory.
+
+Each voice map is structured as follows:
+
+* **0x00-0x03**: A pointer to the name of the voiced line file to subtitle
+* **0x04-0x07**: A pointer to the text to display as the subtitle
+* **0x08-0x09**: The x-position on the screen to display the subtitle at
+* **0x0A-0x0B**: The y-position on the screen to display the subtitle at
+* **0x0C-0x0D**: The font size for the subtitle
+* **0x0E-0x0F**: The target screen for the subtitle (0: bottom, 1: top)
+* **0x10-0x13**: The timer for how long the subtitle should be displayed on-screen 
 
 ## Event Files
 Event files control all of the scenes ("events") in the game and are all contained within `evt.bin`. The structure of the event files is as follows:
