@@ -4,13 +4,12 @@ Suzumiya Haruhi no Chokuretsu was developed by Shade and published by SEGA. Thus
 The Chokuretsu ROM contains the following files:
 
 * `bgm/` &ndash; A directory containing background music
-    - `BGM001.bin` through `BGM034.bin` &ndash; Music files in ADX format. Can be decoded with [adx2wav](https://github.com/K0lb3/adx2wav).
+    - `BGM001.bin` through `BGM034.bin` &ndash; Music files in ADX format.
 * `movie/` &ndash; A directory containing movie files using MODS format (Mobiclip DS encoding &ndash; decoder [here](https://github.com/Gericom/MobiclipDecoder); however, it doesn't properly extract audio for this game)
     - `MOVIE00.mods` &ndash; The OP video
     - `MOVIE01.mods` &ndash; The ED/credits video
 * `vce/` &ndash; A directory containing voice files
-    - Various `.bin` voice files &ndash; All stored in Sega's ADX and AHX formats (used as far back as the Dreamcast). The tools to decode them are [adx2wav](https://github.com/K0lb3/adx2wav) and [ahx2wav](https://github.com/LemonHaze420/ahx2wav).
-    - If you have both tools downloaded, you can point the HaruhiChokuretsuCLI at the directory to have it convert all of the files at once.
+    - Various `.bin` voice files &ndash; All stored in Sega's ADX and AHX formats (used as far back as the Dreamcast).
 * `dat.bin` &ndash; Data file container.
 * `evt.bin` &ndash; Event file container. Most of these are standard event files containing scene dialogue.
 * `grp.bin` &ndash; Graphics file container. Contains texture/tile, layout, and animation data. A special file of note is the very last file in the archive, #0xE50 (ZENFONTBNF), which is the font file. It has no header and is simply a standard DS 4BPP, 16-pixel wide tile file.

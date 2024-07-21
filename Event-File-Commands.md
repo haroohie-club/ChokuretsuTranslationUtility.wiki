@@ -145,7 +145,7 @@ Flashes the screen a specified color for a specified amount of time.
 * `soundIndex`: The index of the sound to be played from `snd.bin`
 * `mode`: Either 6 or 7 &ndash; 6 = sound start, 7 = sound stop
 * `volume`: The volume of the sound
-* `crossfadeDupe`: Duplicate of `crossfadeTime` below (only used once in the game)
+* `crossfadeDupe`: Can be used instead of `crossfadeTime` below. However, both of these values have to be set to -1 when initially loading the sound into memory
 * `crossfadeTime`: Time in frames that the sound will crossfade; ony can be used when changing the volume of the same sound
 
 Plays a sound from the SDAT `snd.bin`.
@@ -155,12 +155,12 @@ Plays a sound from the SDAT `snd.bin`.
 
 Removed in final version of game (not referenced in any scripts.)
 
-## `UNKNOWN0A` (0x0A)
+## `SND_STOP` (0x0A)
 **Subroutine address**: 0x2053290
 
 **Parameters**: None
 
-Unused in the game, unknown what this does.
+Stops the currently playing sound(s). Unused in the game.
 
 ## `BGM_PLAY` (0x0B)
 **Subroutine address**: 0x20532B0
@@ -212,10 +212,10 @@ Shows/hides the dialogue box. Note that plenty of other commands already do one 
 * `option2`: The 1-indexed number of the second choice to be presented
 * `option3`: The 1-indexed number of the third choice to be presented
 * `option4`: The 1-indexed number of the fourth choice to be presented
-* `unknown08`: 
-* `unknown0A`: 
-* `unknown0C`: 
-* `unknown0E`: 
+* `flag1`: If this flag is set, will not display option 1
+* `flag2`: If this flag is set, will not display option 2
+* `flag3`: If this flag is set, will not display option 3
+* `flag4`: If this flag is set, will not display option 4
 
 Presents the player with a series of choices that branch the dialogue tree. Choices are defined in their own section and have IDs that correspond to labels set in the labels section. When a choice is chosen, this ID is used to select which script block will be jumped to.
 
@@ -385,11 +385,11 @@ Modifies the displayed "place name."
 **Subroutine address**: 0x2054938
 
 **Parameters**:
-* `itemIndex`: The index of the item to display
-* `x?`
-* `y?`
+* `itemIndex`: The `ITEM.S` index of the item to display
+* `location`: The location to display the item on the screen; valid values are left (222), center (223), right (224), or exit (221)
+* `transition`: The transition for the item to enter or exit with; valid values are slide (225) or fade (226)
 
-Displays the specified item image. Under certain circumstances, this should work; however it seems this soft locks the game most of the time. Unused.
+Displays the specified item image in the specified location using the given transition. Unused.
 
 ## `BACK` (0x21)
 **Subroutine address**: 0x2054A3C
@@ -423,7 +423,7 @@ Loads an isometric map for usage by [`INVEST_START`](#invest_start-0x25). Automa
 **Subroutine address**: 0x2054B6C
 
 **Parameters**:
-* `unknown00`
+* `mapCharactersSectionIndex`: The map characters section to pull from when starting this investigation mode 
 * `unknown01`
 * `unknown02`
 * `unknown03`
