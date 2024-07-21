@@ -71,7 +71,7 @@ This is the "background table" file which contains definitions for all the backg
 * **0x02-0x03**: The index of the first background image (or screen data for `KINETIC_SCREEN` BGs)
 * **0x04-0x05**: The index of the second background (0 for `TEX_CG_SINGLE`)
 
-## DAT #0x007 (CHIBI.S)
+### DAT #0x007 (CHIBI.S)
 This is the chibi definition file which defines all the chibis used on the top screen and during the ADV portions of the game. Each chibi in the file is composed of 56 chibi entries; the structure of each is:
 
 * **0x00-0x01**: The chibi's texture, the grp.bin index of the sprite texture
