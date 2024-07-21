@@ -395,30 +395,130 @@ Each voice map is structured as follows:
 * **0x10-0x13**: The timer for how long the subtitle should be displayed on-screen 
 
 ## Event Files
-Event files control all of the scenes ("events") in the game and are all contained within `evt.bin`. The structure of the event files is as follows:
+Event files control all of the scenes ("events") in the game and are all contained within `evt.bin`. They share the same header structure as data files.
 
-* **0x00-0x03**: The number of pointers that will be resolved at the beginning of the file. The pointers start at **0x0C** and are spaced out every
-    0x08 bytes (every other integer is a pointer). The front pointers contain references
-    to other things in the file, most of which are currently not understood. Some important things that are known include:
-    - Dramatis Personae &ndash; The set of characters who appear in the event.
-    - Dialogue Section Pointer &ndash; This is a pointer that immediately follows the Dramatis Personae and directly points to the section where dialogue is defined.
-    - Control Section Pointer &ndash; In the main story event files (#0x166 through #0x213), the third pointer after the Dialogue Section Pointer points to the Control Section.
-* **0x04-0x07**: The pointer to the End Pointers section.
-* **0x08-0x0B**: For files that have a title (e.g., EV1_001), this is the pointer to that title.
-* **Dialogue Section**: Location defined by the Dialogue Section Pointer. The dialogue section is composed of an array of structs containing three integers:
-    - **0x00-0x03** &ndash; An integer representing the character speaking the dialogue line. The full set of these references can be found in `enum Speaker` in [`EventFile.cs`](https://github.com/haroohie-club/ChokuretsuTranslationUtility/blob/main/HaruhiChokuretsuLib/Archive/EventFile.cs).
-    - **0x04-0x07** &ndash; A pointer to the Dramatis Personae section containing the name of the character speaking the dialogue line. (This does not seem to be used in-game.)
-    - **0x08-0x0B** &ndash; A pointer to a Shift-JIS encoded string of the dialogue line being spoken. This string is always zero-padded to four-byte alignment.
-* **Control Section**: In the main story event files (#0x166 through #0x213), this section contains a series of 0x24 byte structs which seem to control various elements of the
-    event. Of note is the presence of Topic Obtained events. These structs are mostly unstudied, but what is known of their structure is as follows:
-    - **0x00-0x03** &ndash; The control code. Topics are denoted by `0x0E`.
-    - **0x04-0x07** &ndash; For topics, the topic ID.
-* **End Pointers Section**: Location determined by the End Pointers Section pointer. This contains an array of integer pointers to other pointers throughout the file.
-    The `EndPointerPointers` include all of the dialogue section pointers. Additionally, they contain:
-    - **Choices**: The dialogue tree choices appear prior to the Dramatis Personae section and are Shift-JIS encoded strings referenced by some of the `EndPointerPointers`. The way their position is
-        determined as of now is to search look for the first byte to be a Shift-JIS control character which seems to work reliably enough.
+Their sections are defined as follows.
 
-### Dialogue Section Notes
+### Title Section
+Defines the title of the event, which is the same as the script name. This is not used in all files, however.
+
+### Unknown Section 1
+Unknown. Entries in this section are single integers.
+
+### Interactable Objects Section
+For ADV map events, contains definitions for the interactable objects in the scene. The objects are defined as follows:
+
+* **0x00-0x01**: The object ID (as defined in the map file)
+* **0x02-0x03**: The ID of the script block triggered by interacting with this object
+* **0x04-0x05**: Padding
+
+### Unknown Section 3
+Unknown. Entires in this section are a set of three integers.
+
+### Starting Chibis Section
+Contains definitions for the chibis that appear on the top screen when the event is loaded. The entries for this section are defined as follows:
+
+* **0x00-0x01**: The `CHIBI.S` index of the chibi
+* **0x02-0x0D**: A series of five unknown shorts; as best we can tell, these are most likely just padding and unused by the game's code
+
+### Map Characters Section
+For ADV map events, contains definitions for the characters that appear on the isometric map. The entries for this section are defined as follows:
+
+* **0x00-0x03**: The `CHIBI.S` index of the chibi for this character
+* **0x04-0x05**: The direction the character faces
+    - 0: Down left
+    - 1: Down right
+    - 2: Up left
+    - 3: Up right
+* **0x06-0x07**: The X position of the chibi on the map (in terms of tiles)
+* **0x08-0x09**: The Y position of the chibi on the map (in terms of tiles)
+* **0x0A-0x0B**: The index of the script seciton that triggers when talking to the character
+* **0x0C-0x0D**: Padding
+
+### Unknown Section 6
+Unknown. Entries in this section are single integers.
+
+### Unknown Section 7
+Unknown. Entries in this section are a series of two shorts.
+
+### Choices Section
+Defines the choices used by the `SELECT` command. The choices are defined as follows:
+
+* **0x00-0x03**: The ID of the cohice that will be referenced in the `SELECT` command
+* **0x04-0x0B**: Padding
+* **0x0C-0x0F**: Pointer to the text of the choice
+* **0x10-0x13**: Padding
+
+### Unknown Section 8
+Unknown. Entries for this section are a series of four integers.
+
+### Unknown Section 9
+Unknown. Entries for this section are a series of two integers.
+
+### Unknown Section 10
+Unknown. Entries for this section are a series of two integers.
+
+### Labels Section
+Defines the labels for (or names of) the script blocks. The entries are defined as follows:
+
+* **0x00-0x01**: Padding
+* **0x02-0x03**: The ID of the script block
+* **0x04-0x07**: The pointer to the script block's name
+
+### Dramatis Personae Sections
+A series of sections each defining a character's name, referenced by the dialogue section. Not used in-game, was presumably used by Shade's tooling?
+
+### Dialogue Section
+Defines the dialogue lines used in the event. The dialogue structures are defined as follows:
+
+* **0x00-0x03**: An integer (`Speaker` enum) indicating the speaker of the dialogue line
+* **0x04-0x07**: A pointer to the dramatis personae section with the speaker's name
+* **0x08-0x0B**: A pointer to the dialogue line itself.
+
+### Conditionals Section
+Defines the conditionals used by the script commands. Each conditional is just a pointer to a string. Conditional strings may only contain upper-case letters (`A`-`Z`),
+numbers (`0`-`9`), the `_` underscore character, and the comparator operators (`<`, `>`, `=`, `!`).
+
+### Script Sections
+Each script section contains the commands that define what happens during the event. Commands for the event files are documented on the [Event File Commands](Event-File-Commands) page.
+
+### Settings Section
+Defines the settings for the event. The settings object is defined as follows:
+
+* **0x00-0x03**: Pointer to the title section
+* **0x04-0x07**: Number of Unknown 1 sections
+* **0x08-0x0B**: Pointer to the Unknown 1 section pointer
+* **0x0C-0x0F**: Number of interactable sections
+* **0x10-0x13**: Pointer to the interactable objects section pointer
+* **0x14-0x17**: Number of Unknown 3 sections
+* **0x18-0x1B**: Pointer to the Unknown 3 section pointer
+* **0x1C-0x1F**: Number of starting chibi sections
+* **0x20-0x23**: Pointer to the starting chibi section pointer
+* **0x24-0x27**: Number of map characters sections
+* **0x28-0x2B**: Pointer to the map character section pointer
+* **0x2C-0x2F**: Number of Unknown 6 sections
+* **0x30-0x33**: Pointer to the Unknown 6 section pointer
+* **0x34-0x37**: Number of Unknown 7 sections
+* **0x38-0x3B**: Pointer to the Unknown 7 section pointer
+* **0x3C-0x3F**: Number of choices
+* **0x40-0x43**: Choices section pointer
+* **0x44-0x4B**: Unused
+* **0x4C-0x4F**: Number of Unknown 9 objects
+* **0x50-0x53**: Pointer to Unknown 9 section
+* **0x54-0x57**: Number of Unknown 10 objects
+* **0x58-0x5B**: Pointer to Unknown 10 section
+* **0x5C-0x5F**: Number of labels
+* **0x60-0x63**: Pointer to the labels section
+* **0x64-0x67**: Number of dialogue entries
+* **0x68-0x6B**: Pointer to the dialogue section
+* **0x6C-0x6F**: Number of conditionals
+* **0x70-0x73**: Pointer to the conditionals section
+* **0x74-0x77**: Number of script sections
+* **0x78-0x7B**: Pointer to the script defintion section
+
+There are an additional 0xAC bytes of space that are used during runtime.
+
+### Dialogue Notes
 The game uses a static-width font that can fit 16 characters per line over two lines in a text box. Dialogue is all Shift-JIS encoded. In addition to standard text,
 there are a few scripting control codes that are ASCII-encoded.
 
