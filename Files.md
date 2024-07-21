@@ -543,7 +543,12 @@ Shade texture files (SHTX) are standard graphics files that are all contained wi
 * **0x00-0x05** &ndash; The file identifier. Usually is `SHTXDS` (likely, "Shade Texture DS"), but there are three instances of `SHTXD5` occurring. It is unknown if these
     second files have different properties than the `SHTXDS` files.
 * **0x06-0x07** &ndash; A short representing the color-space of the image. `0x10` corresponds to 16-color images (4bpp) and `0x100` corresponds to 256-color images (8bpp).
+* **0x08-0x09** &ndash; Currently unknown
+* **0x0A-0x0B** &ndash; The width of the graphic as it will be rendered on the screen
+* **0x0C-0x0D** &ndash; The height of the graphic as it will be rendered on the screen
 * **0x0E-0x0F** &ndash; The width (0x0E) and height (0x0F) of the image, each encoded as a single byte. The dimensions are obtained by raising two to the power of the given byte.
+* **0x10-0x11** &ndash; The total length of the pixel data array (render width * render height)
+* **0x12-0x13** &ndash; Currently unknown
 * **Palette Section** &ndash; Starting at 0x14 and spanning 0x60 bytes for 4bpp images and 0x200 bytes for 8bpp images, this section represents the color palette of the image.
     Each color is encoded in a short and uses 15-bits (five bits for each RGB component) with the most-significant bit going unused.
 * **Pixel Data Section** &ndash; The remainder of the file after the palette is used to encode the pixel data. The pixel data is encoded in one of two ways:
@@ -558,7 +563,7 @@ The structure of these files is as follows:
 * **Layout Entries Section** &ndash; Starting at 0x08 and continuing through the end of the file, layout entries are 0x1C-byte long structs that contain
     data about a particular quad to be drawn. Their structure is a series of shorts as follows:
     - **0x00-0x01** &ndash; Unknown short #1.
-    - **0x02-0x03** &ndash; SHTX index. This is the index of the SHTX file loaded in memory to pull the quad from; frequently this can be determined by counting forward in the archive and only counting SHTX files.
+    - **0x02-0x03** &ndash; SHTX index. This is the index of the SHTX file loaded in memory to pull the quad from.
     - **0x04-0x05** &ndash; Unknown short #2.
     - **0x06-0x07** &ndash; Screen X position; the X position that the quad will be drawn to on the screen.
     - **0x08-0x09** &ndash; Screen Y position; the Y position that the quad will be drawn to on the screen.
