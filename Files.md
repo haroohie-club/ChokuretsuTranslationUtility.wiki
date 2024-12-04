@@ -178,6 +178,26 @@ Each entry in the CG extra data section is structured as follows:
 * **0x06-0x07**: Padding
 * **0x08-0x0B**: A pointer to a string which defines the title of the CG as displayed in the CG viewer in the extras mode
 
+### DAT 0x009-0x06D (Chess Files)
+Each of these contains the chess files defining the layout of a chessboard to be used by a chess puzzle. These files are structured in a single section as follows:
+
+* **0x14-0x17**: The number of moves the player is permitted to make to solve the puzzle
+* **0x18-0x1B**: The time limit for completing the puzzle in seconds
+* **0x1C-0x1F**: Unknown
+* **0x20-0x6F**: A 64-byte array representing each space on the chessboard from the top left to the bottom right. The chess pieces are defined as follows:
+  - 0x00: Empty space
+  - 0x01: King
+  - 0x02: Queen
+  - 0x03: Left Rook
+  - 0x04: Right Rook
+  - 0x05: Left Bishop
+  - 0x06: Right Bishop
+  - 0x07: Left Knight
+  - 0x08: Right Knight
+  - 0x09-0x10: Each of the pawns from files A-H
+
+If the 0x80 bit in the byte is set, the piece is black; if it is clear, the piece is white.
+
 ### DAT #0x070 (FACEMOVE.S)
 Unknown at this time.
 
@@ -254,7 +274,22 @@ Each load order is a short containing an index to a specific system texture entr
 This file presumably contains definitions for the transitions used by the `TRANS_IN` and `TRANS_OUT` commands; it is currently not reverse-engineered.
 
 ### EVT #0x06A (CHESS.S)
-This file presumably controls the chess mode in some way, but is not understood at this time.
+This file defines the chess menu as it appears in the extras mode. It is structured into seven sections: the first is a simple list of all the event files in the game that are contained in the chess extras mode. The second through seventh are "chess definitions" for each character tab in the chess menu.
+
+The list of event file indices is simply a list of shorts padded to four-byte alignment.
+
+Each "chess character definition": is structured as follows:
+* **0x00-0x01**: A short representing the `Speaker` enum character associated with this chess definition
+* **0x02**: A boolean value -- if 1, this chess mode needs to be unlocked by completing the previous chess mode
+* **0x03**: A byte representing the number of chess puzzles defined for this character
+* **0x04-0x07**: An integer pointer to the title of this chess character (displayed at the top of the chess menu)
+* **0x08-0x0B**: An integer pointer to the string displayed when this chess character is still locked (if applicable)
+
+After this point, the chess puzzles for this character are defined. Each chess puzzle definition is a 12-byte struct structured as follows:
+* **0x00-0x01**: A short representing the flag that is set when this puzzle is completed
+* **0x02-0x03**: A short representing the `evt.bin` index of the event file to load for this chess puzzle
+* **0x04-0x07**: An integer boolean value representing whether this puzzle is timed -- if 1, will display a little stopwatch icon next to the puzzle's title
+* **0x08-0x0B**: An integer pointer to the title of this chess puzzle
 
 ### EVT #0x219 (EVTTBL.S)
 This file contains the event table which defines special properties for the event files. Each entry in the event table is structured as follows:
@@ -371,13 +406,13 @@ This file contains definitions for all the topics in the game. The topic entries
 Unlike most topics, main topics are confusing as there are actually _two_ of them for each topic. The first is the actual main topic that is used and referenced by the scripts. The second is a
 hidden main topic that contains the reference to the associated event. The hidden topic has an ID/flag 40 greater than the actual main topic. The reason for this system's existence is unknown.
 
-#### EVT 0x24C (TUTORIAL.S)
+### EVT 0x24C (TUTORIAL.S)
 This file contains the mappings for the five tutorials in the game. These tutorials are hardcoded as part of the puzzle phase. The entries are structured as follows:
 
 * **0x00-0x01**: The ID/flag of the tutorial
 * **0x02-0x03**: The `evt.bin` index of the tutorial's event file
 
-#### EVT 0x24D (VOICEMAP.S)
+### EVT 0x24D (VOICEMAP.S)
 This file is only included in our patch (not in the base game), but I am documenting it here anyway. This file controls the subtitles displayed for the voiced lines in the game.
 
 Each voiced line is treated as its own section. Additionally, instead of the "start file" offset in the header, the text `SUBS` is placed as a means of identifying

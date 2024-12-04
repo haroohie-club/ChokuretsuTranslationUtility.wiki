@@ -574,7 +574,7 @@ Clears all chessboard annotations. Unused.
 
 Resets the chessboard to its original state.
 
-## `SCENE_GOTO2` (0x36)
+## `SCENE_GOTO_CHESS` (0x36)
 **Subroutine address**: 0x20554F4
 
 **Parameters**:
@@ -582,7 +582,7 @@ Resets the chessboard to its original state.
 
 Goes to a particular scene whose name is defined in the conditionals. Note that this scene cannot be just any evt file in evt.bin; it must be contained
 within a special array in ARM9 itself; thus, ROM hacks may decide to change the location of this array. Unlike [`SCENE_GOTO`](#scene_goto-0x14),
-this command does not clear a flag before jumping. Otherwise, they seem to be identical.
+this command does not clear a flag before jumping. It is specifically used to load chess scenes with the chessboard layout.
 
 ## `EPHEADER` (0x37)
 **Subroutine address**: 0x20555DC
